@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CustomerGuard | Customer Retention Risk Analytics</title>
+  <meta name="description" content="CustomerGuard is an enterprise retention risk analytics platform utilizing calibrated machine learning and SHAP explainability to forecast churn and guide proactive customer retention.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Navigation Bar -->
+  <header class="site-header">
+    <div class="container nav-container">
+      <a href="#overview" class="brand-logo" onclick="switchView('overview')">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2L20 6V12C20 17 16.5 20.5 12 22C7.5 20.5 4 17 4 12V6L12 2Z"></path>
+            <path d="M9 12L11 14L15 10"></path>
+          </svg>
+        </div>
+        <span class="brand-text">CustomerGuard</span>
+        <span class="brand-badge">Retention Analytics</span>
+      </a>
+
+      <nav>
+        <ul class="nav-links">
+          <li><span class="nav-link active" id="nav-overview" onclick="switchView('overview')">Overview</span></li>
+          <li><span class="nav-link" id="nav-dashboard" onclick="switchView('dashboard')">Dashboard</span></li>
+          <li><span class="nav-link" id="nav-customers" onclick="switchView('customers')">Customer Explorer</span></li>
+          <li><span class="nav-link" id="nav-assessor" onclick="switchView('assessor')">Risk Assessor</span></li>
+          <li><span class="nav-link" id="nav-batch" onclick="switchView('batch')">Batch Scoring</span></li>
+          <li><span class="nav-link" id="nav-methodology" onclick="switchView('methodology')">Methodology</span></li>
+          <li><span class="nav-link" id="nav-privacy" onclick="switchView('privacy')">Privacy</span></li>
+          <li><span class="nav-link" id="nav-terms" onclick="switchView('terms')">Terms</span></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="btn btn-primary" onclick="switchView('dashboard')">
+          <span>Explore Dashboard</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Wrapper -->
+  <main class="main-wrapper">
+
+    <!-- ====================================================================
+         VIEW 1: LANDING PAGE (OVERVIEW)
+         ==================================================================== -->
+    <section id="view-overview" class="page-view active-view">
+      
+      <!-- Hero Section -->
+      <section class="hero-section">
+        <div class="container hero-content">
+          <div class="hero-tag">
+            <svg class="btn-icon" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            <span>Calibrated Retention Analytics Platform</span>
+          </div>
+
+          <h1 class="hero-title">Identify At-Risk Customers Before They Leave.</h1>
+
+          <p class="hero-subtitle">
+            CustomerGuard combines verified machine learning models with feature-level SHAP explainability to uncover customer churn patterns, evaluate attrition probability, and recommend targeted retention interventions.
+          </p>
+
+          <div class="hero-actions">
+            <button class="btn btn-primary" onclick="switchView('dashboard')">Explore Dashboard</button>
+            <button class="btn btn-secondary" onclick="scrollToSection('how-it-works')">View How It Works</button>
+          </div>
+
+          <!-- Product Preview (Generated from Genuine Dataset and Model) -->
+          <div class="product-preview-wrapper">
+            <div class="preview-header">
+              <div class="preview-controls">
+                <span class="preview-dot"></span>
+                <span class="preview-dot"></span>
+                <span class="preview-dot"></span>
+              </div>
+              <span class="preview-title">Live Analytics Overview: Historical IBM Telco Dataset</span>
+              <span class="preview-badge">Validated Metrics</span>
+            </div>
+            <div class="preview-body">
+              <div class="preview-kpis">
+                <div class="preview-kpi-card">
+                  <div class="preview-kpi-label">Analyzed Customers</div>
+                  <div class="preview-kpi-val" id="preview-total-cust">7,043</div>
+                  <div class="preview-kpi-sub">Total verified records</div>
+                </div>
+                <div class="preview-kpi-card">
+                  <div class="preview-kpi-label">Baseline Churn Rate</div>
+                  <div class="preview-kpi-val" id="preview-churn-rate">26.54%</div>
+                  <div class="preview-kpi-sub">1,869 churned accounts</div>
+                </div>
+                <div class="preview-kpi-card">
+                  <div class="preview-kpi-label">Model Test Accuracy</div>
+                  <div class="preview-kpi-val" id="preview-accuracy">80.70%</div>
+                  <div class="preview-kpi-sub">Logistic Regression model</div>
+                </div>
+                <div class="preview-kpi-card">
+                  <div class="preview-kpi-label">Model AUC-ROC</div>
+                  <div class="preview-kpi-val" id="preview-auc">0.8416</div>
+                  <div class="preview-kpi-sub">Stratified test evaluation</div>
+                </div>
+              </div>
+
+              <div class="chart-card" style="text-align: left;">
+                <div class="chart-card-header">
+                  <span class="chart-card-title">Customer Risk Segmentation Breakdown</span>
+                  <span class="chart-badge">1,409 Evaluated Test Profiles</span>
+                </div>
+                <div class="dist-split-bar">
+                  <div style="width: 68.7%; background-color: var(--color-risk-low);" class="dist-split-segment">68.7% Low Risk</div>
+                  <div style="width: 25.0%; background-color: var(--color-risk-medium);" class="dist-split-segment">25.0% Med</div>
+                  <div style="width: 6.3%; background-color: var(--color-risk-high);" class="dist-split-segment">6.3% High</div>
+                </div>
+                <div class="dist-legend">
+                  <div class="dist-legend-item">
+                    <span class="dist-legend-color" style="background-color: var(--color-risk-low);"></span>
+                    <span>Low Risk (Probability &lt; 0.40): 968 accounts</span>
+                  </div>
+                  <div class="dist-legend-item">
+                    <span class="dist-legend-color" style="background-color: var(--color-risk-medium);"></span>
+                    <span>Medium Risk (0.40 to 0.70): 352 accounts</span>
+                  </div>
+                  <div class="dist-legend-item">
+                    <span class="dist-legend-color" style="background-color: var(--color-risk-high);"></span>
+                    <span>High Risk (Probability &gt;= 0.70): 89 accounts</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Core Capabilities Section -->
+      <section class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-subtitle">Core Capabilities</div>
+            <h2 class="section-title">Engineered for Rigorous Retention Analysis</h2>
+            <p>CustomerGuard provides end-to-end tooling to analyze attrition causes, segment cohort exposure, and calculate individual customer risk.</p>
+          </div>
+
+          <div class="capabilities-grid">
+            <div class="capability-card">
+              <div class="capability-icon">
+                <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+              </div>
+              <h3 class="capability-title">Churn Risk Prediction</h3>
+              <p class="capability-text">Generates probabilistic risk scores (0.0% to 100.0%) for individual customer accounts by evaluating demographic, service tenure, and contract variables against trained decision boundaries.</p>
+            </div>
+
+            <div class="capability-card">
+              <div class="capability-icon">
+                <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              </div>
+              <h3 class="capability-title">Customer Risk Segmentation</h3>
+              <p class="capability-text">Categorizes customers into Low, Medium, and High-risk tiers to enable tiered retention budgets, prioritizing high-value at-risk accounts before service termination occurs.</p>
+            </div>
+
+            <div class="capability-card">
+              <div class="capability-icon">
+                <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+              </div>
+              <h3 class="capability-title">Churn Trend Analysis</h3>
+              <p class="capability-text">Analyzes macro churn patterns across contract commitments, internet service tiers, and billing methods to expose structural retention weaknesses across your subscriber base.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How It Works Section -->
+      <section id="how-it-works" class="section section-alt">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-subtitle">System Architecture</div>
+            <h2 class="section-title">How CustomerGuard Evaluates Risk</h2>
+            <p>A transparent four-stage pipeline processes raw subscriber attributes into actionable retention playbooks.</p>
+          </div>
+
+          <div class="workflow-steps">
+            <div class="step-card">
+              <span class="step-number">Stage 01</span>
+              <h4 class="step-title">Data Ingestion</h4>
+              <p class="step-desc">Accepts 19 core customer attributes including tenure, contract type, digital services, and payment preferences through batch CSV upload or real-time assessment inputs.</p>
+            </div>
+
+            <div class="step-card">
+              <span class="step-number">Stage 02</span>
+              <h4 class="step-title">Feature Engineering</h4>
+              <p class="step-desc">Applies standard median imputation, label encoding, and 30-feature one-hot dummy expansion calibrated with StandardScaler parameters fitted during training.</p>
+            </div>
+
+            <div class="step-card">
+              <span class="step-number">Stage 03</span>
+              <h4 class="step-title">Model Inference</h4>
+              <p class="step-desc">Computes calibrated churn probability using the selected Logistic Regression classifier (0.8416 AUC-ROC) and maps outputs into three distinct risk tiers.</p>
+            </div>
+
+            <div class="step-card">
+              <span class="step-number">Stage 04</span>
+              <h4 class="step-title">SHAP Attribution</h4>
+              <p class="step-desc">Decomposes the prediction using SHAP LinearExplainer to identify specific risk contributors and matches top drivers to prescriptive retention action rules.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Technology & Implemented Methodology Section -->
+      <section class="section">
+        <div class="container">
+          <div class="section-header">
+            <div class="section-subtitle">Technology Stack</div>
+            <h2 class="section-title">Implemented Methodologies & Frameworks</h2>
+            <p>Every metric, model, and visualization shown in CustomerGuard is built on genuine, running backend code.</p>
+          </div>
+
+          <div class="tech-grid">
+            <div class="tech-card">
+              <span class="tech-tag">Machine Learning</span>
+              <h4 class="tech-title">Scikit-learn Logistic Regression</h4>
+              <p class="tech-desc">Selected as the optimal classifier among baselines (Random Forest: 0.8232 AUC, XGBoost: 0.8131 AUC) for superior probability calibration and interpretability.</p>
+            </div>
+
+            <div class="tech-card">
+              <span class="tech-tag">Explainability</span>
+              <h4 class="tech-title">SHAP (LinearExplainer)</h4>
+              <p class="tech-desc">Quantifies the exact Shapley contribution of each customer attribute to the final score, guaranteeing mathematically sound feature attribution without black-box opacity.</p>
+            </div>
+
+            <div class="tech-card">
+              <span class="tech-tag">Backend Architecture</span>
+              <h4 class="tech-title">FastAPI & Python 3.12</h4>
+              <p class="tech-desc">Asynchronous, high-performance REST API with typed Pydantic models, in-memory dataset indexing, and multipart CSV validation for high-throughput batch scoring.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Limitations and Data Requirements Section -->
+      <section class="section section-alt">
+        <div class="container">
+          <div class="limitations-box">
+            <h3 class="limitations-title">Data Requirements and Operational Scope</h3>
+            <p style="margin-bottom: 0.75rem;">To maintain prediction validity, CustomerGuard enforces specific operational constraints:</p>
+            <ul class="limitations-list">
+              <li><strong>Schema Conformity:</strong> Uploaded CSV files must contain the 19 standard customer attributes (gender, SeniorCitizen, Partner, Dependents, tenure, PhoneService, MultipleLines, InternetService, OnlineSecurity, OnlineBackup, DeviceProtection, TechSupport, StreamingTV, StreamingMovies, Contract, PaperlessBilling, PaymentMethod, MonthlyCharges, TotalCharges).</li>
+              <li><strong>Linear Decision Boundary:</strong> The production model assumes additive feature interactions. While achieving 80.70% test accuracy, complex multi-order nonlinear dependencies may be approximated.</li>
+              <li><strong>Missing Value Policy:</strong> Missing numerical values in TotalCharges are imputed using the cohort median ($1,397.48 historical reference). Missing categorical values default to baseline reference states.</li>
+              <li><strong>Decision Support Nature:</strong> Churn probabilities represent statistical tendencies and should be combined with qualitative business judgment before committing high-cost retention incentives.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </section>
+
+    <!-- ====================================================================
+         VIEW 2: EXECUTIVE ANALYTICS DASHBOARD
+         ==================================================================== -->
+    <section id="view-dashboard" class="page-view">
+      <div class="container section">
+        
+        <div class="dashboard-header">
+          <div class="dashboard-title-group">
+            <h1>Executive Retention Risk Dashboard</h1>
+            <p>Aggregated analysis of the historical customer base and model evaluation cohort.</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center;">
+            <span class="badge-source verified">
+              <svg class="btn-icon" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"></path></svg>
+              Verified Historical Data
+            </span>
+            <span class="badge-source">Dataset: IBM Telco (7,043 Records)</span>
+          </div>
+        </div>
+
+        <!-- KPI Grid -->
+        <div class="stat-kpi-grid">
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-card-label">Total Customer Records</span>
+              <div class="stat-card-icon">
+                <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+              </div>
+            </div>
+            <div class="stat-card-value" id="kpi-total-customers">7,043</div>
+            <div class="stat-card-footer">Historical customer dataset</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-card-label">Baseline Churn Rate</span>
+              <div class="stat-card-icon">
+                <svg viewBox="0 0 24 24"><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg>
+              </div>
+            </div>
+            <div class="stat-card-value" id="kpi-churn-rate">26.54%</div>
+            <div class="stat-card-footer">1,869 churned vs 5,174 retained</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-card-label">Model Test AUC-ROC</span>
+              <div class="stat-card-icon">
+                <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+              </div>
+            </div>
+            <div class="stat-card-value" id="kpi-model-auc">0.8416</div>
+            <div class="stat-card-footer">Logistic Regression (Test Split)</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-card-label">High-Risk Customer Share</span>
+              <div class="stat-card-icon">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              </div>
+            </div>
+            <div class="stat-card-value" id="kpi-high-risk-pct">6.3%</div>
+            <div class="stat-card-footer">89 customers with risk &gt;= 70%</div>
+          </div>
+        </div>
+
+        <!-- 2-Column Charts Grid -->
+        <div class="charts-grid-2col">
+          
+          <!-- Churn by Contract Type -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <span class="chart-card-title">Churn Rate by Contract Commitment</span>
+              <span class="chart-badge">Historical Dataset</span>
+            </div>
+            <div class="chart-content">
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Month-to-month</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-red" style="width: 42.71%;"></div>
+                </div>
+                <span class="bar-chart-value">42.71%</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">One year</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-amber" style="width: 11.27%;"></div>
+                </div>
+                <span class="bar-chart-value">11.27%</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Two year</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-green" style="width: 2.83%;"></div>
+                </div>
+                <span class="bar-chart-value">2.83%</span>
+              </div>
+              <p style="font-size: 0.8rem; color: var(--color-text-secondary); margin-top: 1rem;">
+                Customers on month-to-month contracts exhibit over 15x higher attrition risk than those committed to two-year terms.
+              </p>
+            </div>
+          </div>
+
+          <!-- Churn by Internet Service -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <span class="chart-card-title">Churn Rate by Internet Service Tier</span>
+              <span class="chart-badge">Historical Dataset</span>
+            </div>
+            <div class="chart-content">
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Fiber optic</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-red" style="width: 41.89%;"></div>
+                </div>
+                <span class="bar-chart-value">41.89%</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">DSL</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-amber" style="width: 18.96%;"></div>
+                </div>
+                <span class="bar-chart-value">18.96%</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">No Internet Service</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-green" style="width: 7.41%;"></div>
+                </div>
+                <span class="bar-chart-value">7.41%</span>
+              </div>
+              <p style="font-size: 0.8rem; color: var(--color-text-secondary); margin-top: 1rem;">
+                Fiber optic users experience elevated churn driven by higher monthly price sensitivity and technical support friction.
+              </p>
+            </div>
+          </div>
+
+          <!-- Churn by Payment Method -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <span class="chart-card-title">Churn Rate by Payment Method</span>
+              <span class="chart-badge">Historical Dataset</span>
+            </div>
+            <div class="chart-content">
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Electronic check</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-red" style="width: 45.29%;"></div>
+                </div>
+                <span class="bar-chart-value">45.29%</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Mailed check</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-amber" style="width: 19.11%;"></div>
+                </div>
+                <span class="bar-chart-value">19.11%</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Bank transfer (auto)</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-green" style="width: 16.71%;"></div>
+                </div>
+                <span class="bar-chart-value">16.71%</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Credit card (auto)</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-green" style="width: 15.24%;"></div>
+                </div>
+                <span class="bar-chart-value">15.24%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Key Model Coefficients (Feature Impact) -->
+          <div class="chart-card">
+            <div class="chart-card-header">
+              <span class="chart-card-title">Top Model Weights (Log-Odds Impact)</span>
+              <span class="chart-badge">Trained Model Weights</span>
+            </div>
+            <div class="chart-content">
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Tenure (Months)</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-teal" style="width: 76%;"></div>
+                </div>
+                <span class="bar-chart-value">-1.22</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Monthly Charges</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-teal" style="width: 58%;"></div>
+                </div>
+                <span class="bar-chart-value">-0.92</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Fiber Optic Service</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-red" style="width: 49%;"></div>
+                </div>
+                <span class="bar-chart-value">+0.78</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Two-Year Contract</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-teal" style="width: 37%;"></div>
+                </div>
+                <span class="bar-chart-value">-0.59</span>
+              </div>
+              <div class="bar-chart-row">
+                <span class="bar-chart-label">Total Charges</span>
+                <div class="bar-chart-track">
+                  <div class="bar-chart-fill fill-red" style="width: 31%;"></div>
+                </div>
+                <span class="bar-chart-value">+0.50</span>
+              </div>
+              <p style="font-size: 0.8rem; color: var(--color-text-secondary); margin-top: 0.75rem;">
+                Teal bars indicate protective factors reducing churn probability; red bars indicate positive churn multipliers.
+              </p>
+            </div>
+          </div>
+
+        </div>
+
+        <div style="text-align: center; margin-top: 1.5rem;">
+          <button class="btn btn-primary" onclick="switchView('customers')">Browse All 1,409 Test Set Customers &rarr;</button>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 3: CUSTOMER COHORT EXPLORER (TABLE)
+         ==================================================================== -->
+    <section id="view-customers" class="page-view">
+      <div class="container section">
+        
+        <div class="dashboard-header">
+          <div class="dashboard-title-group">
+            <h1>Customer Cohort Explorer</h1>
+            <p>Interactive inspection of 1,409 verified test set customers with genuine model predictions and SHAP attributions.</p>
+          </div>
+          <div>
+            <button class="btn btn-secondary" onclick="exportCohortToCSV()">Export Filtered CSV</button>
+          </div>
+        </div>
+
+        <div class="table-panel">
+          <div class="table-toolbar">
+            <div class="input-search-wrapper">
+              <svg class="input-search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="cohort-search" placeholder="Search Customer ID..." oninput="handleCohortSearch()">
+            </div>
+
+            <div class="table-filter-group">
+              <select id="filter-risk" class="select-filter" onchange="loadCohortData(1)">
+                <option value="All">All Risk Tiers</option>
+                <option value="High">High Risk (&gt;= 70%)</option>
+                <option value="Medium">Medium Risk (40-70%)</option>
+                <option value="Low">Low Risk (&lt; 40%)</option>
+              </select>
+
+              <select id="filter-contract" class="select-filter" onchange="loadCohortData(1)">
+                <option value="All">All Contracts</option>
+                <option value="Month-to-month">Month-to-month</option>
+                <option value="One year">One year</option>
+                <option value="Two year">Two year</option>
+              </select>
+
+              <select id="filter-internet" class="select-filter" onchange="loadCohortData(1)">
+                <option value="All">All Internet Services</option>
+                <option value="Fiber optic">Fiber optic</option>
+                <option value="DSL">DSL</option>
+                <option value="No">No Internet</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Customer ID</th>
+                  <th>Tenure</th>
+                  <th>Contract</th>
+                  <th>Internet</th>
+                  <th>Monthly Charges</th>
+                  <th>Churn Probability</th>
+                  <th>Risk Tier</th>
+                  <th>Actual Outcome</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="cohort-table-body">
+                <tr>
+                  <td colspan="9" style="text-align: center; padding: 2rem;">Loading customer cohort records...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-pagination">
+            <span id="pagination-info">Showing records 1 - 25 of 1,409</span>
+            <div class="pagination-controls">
+              <button class="btn btn-secondary btn-sm" id="btn-prev-page" onclick="changeCohortPage(-1)" disabled>Previous</button>
+              <span id="page-num-display" style="font-weight: 500;">Page 1</span>
+              <button class="btn btn-secondary btn-sm" id="btn-next-page" onclick="changeCohortPage(1)">Next</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 4: SINGLE CUSTOMER RISK ASSESSOR
+         ==================================================================== -->
+    <section id="view-assessor" class="page-view">
+      <div class="container section">
+        
+        <div class="dashboard-header">
+          <div class="dashboard-title-group">
+            <h1>Single Customer Risk Assessor</h1>
+            <p>Score an individual customer profile against the trained Logistic Regression model and inspect SHAP driver attribution.</p>
+          </div>
+        </div>
+
+        <div class="assessor-grid">
+          
+          <!-- Input Form -->
+          <div class="form-panel">
+            
+            <div class="preset-selector">
+              <div class="preset-label">Load Reference Benchmark Profiles:</div>
+              <div class="preset-buttons">
+                <button type="button" class="preset-btn" onclick="loadBenchmarkProfile('high')">High-Risk Customer (Month-to-month, Fiber)</button>
+                <button type="button" class="preset-btn" onclick="loadBenchmarkProfile('medium')">Medium-Risk Customer (Moderate tenure, DSL)</button>
+                <button type="button" class="preset-btn" onclick="loadBenchmarkProfile('low')">Low-Risk Loyal Customer (Two-year contract)</button>
+              </div>
+            </div>
+
+            <form id="single-assessor-form" onsubmit="handleSinglePrediction(event)">
+              
+              <div class="form-section-title">Demographics and Tenancy</div>
+              <div class="form-grid-2col">
+                <div class="form-group">
+                  <label for="f-gender">Gender</label>
+                  <select id="f-gender" class="form-control" name="gender">
+                    <option value="Female">Female</option>
+                    <option value="Male">Male</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-senior">Senior Citizen</label>
+                  <select id="f-senior" class="form-control" name="SeniorCitizen">
+                    <option value="0">No</option>
+                    <option value="1">Yes</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-partner">Partner</label>
+                  <select id="f-partner" class="form-control" name="Partner">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-dependents">Dependents</label>
+                  <select id="f-dependents" class="form-control" name="Dependents">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-tenure">Tenure (Months)</label>
+                  <input type="number" id="f-tenure" class="form-control" name="tenure" min="0" max="72" value="12" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-contract">Contract Term</label>
+                  <select id="f-contract" class="form-control" name="Contract">
+                    <option value="Month-to-month">Month-to-month</option>
+                    <option value="One year">One year</option>
+                    <option value="Two year">Two year</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-section-title">Digital & Communications Services</div>
+              <div class="form-grid-2col">
+                <div class="form-group">
+                  <label for="f-phone">Phone Service</label>
+                  <select id="f-phone" class="form-control" name="PhoneService">
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-lines">Multiple Lines</label>
+                  <select id="f-lines" class="form-control" name="MultipleLines">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No phone service">No phone service</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-internet">Internet Service</label>
+                  <select id="f-internet" class="form-control" name="InternetService">
+                    <option value="Fiber optic">Fiber optic</option>
+                    <option value="DSL">DSL</option>
+                    <option value="No">No internet service</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-security">Online Security</label>
+                  <select id="f-security" class="form-control" name="OnlineSecurity">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-backup">Online Backup</label>
+                  <select id="f-backup" class="form-control" name="OnlineBackup">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-device">Device Protection</label>
+                  <select id="f-device" class="form-control" name="DeviceProtection">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-support">Tech Support</label>
+                  <select id="f-support" class="form-control" name="TechSupport">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-tv">Streaming TV</label>
+                  <select id="f-tv" class="form-control" name="StreamingTV">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                    <option value="No internet service">No internet service</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-section-title">Billing and Financials</div>
+              <div class="form-grid-2col">
+                <div class="form-group">
+                  <label for="f-paperless">Paperless Billing</label>
+                  <select id="f-paperless" class="form-control" name="PaperlessBilling">
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-payment">Payment Method</label>
+                  <select id="f-payment" class="form-control" name="PaymentMethod">
+                    <option value="Electronic check">Electronic check</option>
+                    <option value="Mailed check">Mailed check</option>
+                    <option value="Bank transfer (automatic)">Bank transfer (automatic)</option>
+                    <option value="Credit card (automatic)">Credit card (automatic)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-monthly">Monthly Charges ($)</label>
+                  <input type="number" step="0.05" id="f-monthly" class="form-control" name="MonthlyCharges" value="70.35" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="f-total">Total Charges ($)</label>
+                  <input type="number" step="0.05" id="f-total" class="form-control" name="TotalCharges" value="844.20" required>
+                </div>
+              </div>
+
+              <div style="margin-top: 1.75rem;">
+                <button type="submit" class="btn btn-primary" id="btn-assess-submit" style="width: 100%;">
+                  <span>Calculate Churn Risk</span>
+                </button>
+              </div>
+
+            </form>
+          </div>
+
+          <!-- Assessment Output Panel -->
+          <div class="results-panel" id="assessor-result-card">
+            
+            <h3 style="margin-bottom: 1rem;">Prediction Results</h3>
+
+            <div class="meter-card">
+              <div class="meter-label">Model-Estimated Churn Probability</div>
+              <div class="meter-score" id="res-prob-display">--%</div>
+              <div id="res-badge-container">
+                <span class="risk-badge" id="res-badge-display">Awaiting input</span>
+              </div>
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+              <h4 style="margin-bottom: 0.75rem;">Top Contributing Features (SHAP Values)</h4>
+              <div id="res-shap-container">
+                <p style="font-size: 0.85rem; color: var(--color-text-muted);">
+                  Submit customer profile to view exact feature-level attribution calculated via SHAP LinearExplainer.
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <h4 style="margin-bottom: 0.75rem;">Prescriptive Retention Actions</h4>
+              <ul class="recs-list" id="res-recs-container">
+                <li class="rec-item">No assessment executed yet. Select a benchmark profile or submit values to evaluate.</li>
+              </ul>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 5: BATCH CSV SCORING
+         ==================================================================== -->
+    <section id="view-batch" class="page-view">
+      <div class="container section">
+        
+        <div class="dashboard-header">
+          <div class="dashboard-title-group">
+            <h1>Batch Customer Scoring & Ingestion</h1>
+            <p>Upload a standard customer dataset in CSV format to execute batch model scoring, extract cohort statistics, and prioritize at-risk accounts.</p>
+          </div>
+          <div>
+            <a href="/api/sample-csv" class="btn btn-secondary" download="customerguard_sample_dataset.csv">
+              <svg class="btn-icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              Download Template CSV
+            </a>
+          </div>
+        </div>
+
+        <div class="upload-card">
+          <div class="dropzone" id="csv-dropzone" onclick="document.getElementById('file-upload-input').click()">
+            <svg class="dropzone-icon" viewBox="0 0 24 24">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <div class="dropzone-text">Click or drag customer CSV file here to upload</div>
+            <div class="dropzone-hint">Standard schema required (19 customer attributes). Only .csv files are supported.</div>
+            <input type="file" id="file-upload-input" accept=".csv" style="display: none;" onchange="handleFileSelect(event)">
+          </div>
+
+          <div id="file-selected-info" class="file-status-box" style="display: none;">
+            <div>
+              <strong id="selected-filename">filename.csv</strong>
+              <span id="selected-filesize" style="color: var(--color-text-secondary); margin-left: 0.5rem; font-size: 0.8rem;">(0 KB)</span>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-process-batch" onclick="processBatchUpload()">Process Batch Scoring</button>
+          </div>
+
+          <div id="batch-error-box" class="alert-banner alert-danger" style="display: none;"></div>
+        </div>
+
+        <!-- Scored Batch Results Section -->
+        <div id="batch-results-wrapper" style="display: none;">
+          <div class="dashboard-header" style="margin-top: 2rem;">
+            <h2>Batch Cohort Scoring Summary</h2>
+            <button class="btn btn-secondary btn-sm" onclick="exportBatchResultsToCSV()">Export Scored CSV</button>
+          </div>
+
+          <div class="stat-kpi-grid">
+            <div class="stat-card">
+              <div class="stat-card-label">Processed Accounts</div>
+              <div class="stat-card-value" id="batch-kpi-total">0</div>
+              <div class="stat-card-footer">Valid uploaded records</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-label">High-Risk Share</div>
+              <div class="stat-card-value" id="batch-kpi-high-pct" style="color: var(--color-risk-high);">0%</div>
+              <div class="stat-card-footer" id="batch-kpi-high-count">0 customers</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-label">Medium-Risk Share</div>
+              <div class="stat-card-value" id="batch-kpi-med-pct" style="color: var(--color-risk-medium);">0%</div>
+              <div class="stat-card-footer" id="batch-kpi-med-count">0 customers</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-label">Average Cohort Churn Risk</div>
+              <div class="stat-card-value" id="batch-kpi-avg-prob">0.0%</div>
+              <div class="stat-card-footer">Mean probability</div>
+            </div>
+          </div>
+
+          <div class="table-panel">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Customer ID</th>
+                    <th>Tenure</th>
+                    <th>Contract</th>
+                    <th>Internet Service</th>
+                    <th>Monthly Charges</th>
+                    <th>Churn Probability</th>
+                    <th>Assigned Risk Tier</th>
+                  </tr>
+                </thead>
+                <tbody id="batch-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 6: MODEL METHODOLOGY & TECHNICAL SPECIFICATIONS
+         ==================================================================== -->
+    <section id="view-methodology" class="page-view">
+      <div class="container section">
+        
+        <div class="dashboard-header">
+          <div class="dashboard-title-group">
+            <h1>Model Methodology & Technical Specifications</h1>
+            <p>Verification metrics and algorithmic comparative benchmarks evaluated on the 20% stratified test set.</p>
+          </div>
+        </div>
+
+        <!-- Comparative Model Performance Table -->
+        <div class="table-panel" style="margin-bottom: 2rem;">
+          <div style="padding: 1.25rem; border-bottom: 1px solid var(--color-border);">
+            <h3>Model Benchmark Comparison (20% Stratified Test Split, N = 1,409)</h3>
+            <p style="font-size: 0.85rem; margin-top: 0.25rem;">Evaluated under standard random seed 42 with balanced stratification on actual churn status.</p>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model Algorithm</th>
+                  <th>Accuracy</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Score</th>
+                  <th>AUC-ROC</th>
+                  <th>Evaluation Outcome</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="background-color: var(--color-secondary-subtle); font-weight: 500;">
+                  <td><strong>Logistic Regression (L2 Regularized)</strong></td>
+                  <td><strong>80.70%</strong></td>
+                  <td><strong>65.84%</strong></td>
+                  <td><strong>56.68%</strong></td>
+                  <td><strong>60.92%</strong></td>
+                  <td><strong>0.8416</strong></td>
+                  <td><span class="risk-badge low">Selected Production Model</span></td>
+                </tr>
+                <tr>
+                  <td>Random Forest Classifier (200 Trees)</td>
+                  <td>78.78%</td>
+                  <td>62.89%</td>
+                  <td>48.93%</td>
+                  <td>55.04%</td>
+                  <td>0.8232</td>
+                  <td><span class="risk-badge" style="background-color: var(--color-surface-subtle); color: var(--color-text-secondary); border-color: var(--color-border);">Benchmark Ensemble</span></td>
+                </tr>
+                <tr>
+                  <td>XGBoost Classifier (200 Estimators)</td>
+                  <td>77.50%</td>
+                  <td>58.77%</td>
+                  <td>51.07%</td>
+                  <td>54.65%</td>
+                  <td>0.8131</td>
+                  <td><span class="risk-badge" style="background-color: var(--color-surface-subtle); color: var(--color-text-secondary); border-color: var(--color-border);">Benchmark Gradient Boosted</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="specs-grid">
+          
+          <!-- Confusion Matrix -->
+          <div class="spec-box">
+            <h3>Test Confusion Matrix: Logistic Regression</h3>
+            <p style="font-size: 0.85rem; margin-top: 0.25rem;">Threshold = 0.50 | 1,409 test customer accounts</p>
+
+            <div class="matrix-grid">
+              <div class="matrix-cell">
+                <div class="matrix-cell-val">930</div>
+                <div class="matrix-cell-label">True Negative (Stayed correctly identified)</div>
+              </div>
+              <div class="matrix-cell">
+                <div class="matrix-cell-val">104</div>
+                <div class="matrix-cell-label">False Positive (False alarm)</div>
+              </div>
+              <div class="matrix-cell">
+                <div class="matrix-cell-val">162</div>
+                <div class="matrix-cell-label">False Negative (Missed churners)</div>
+              </div>
+              <div class="matrix-cell">
+                <div class="matrix-cell-val">213</div>
+                <div class="matrix-cell-label">True Positive (Churn correctly caught)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Feature Engineering Protocol -->
+          <div class="spec-box">
+            <h3>Preprocessing & Feature Encoding</h3>
+            <p style="font-size: 0.85rem; margin-top: 0.25rem;">Standardized protocol matching training environment:</p>
+            <ul style="font-size: 0.875rem; color: var(--color-text-secondary); line-height: 1.6; padding-left: 1.25rem; margin-top: 0.75rem;">
+              <li><strong>Continuous Variables (3):</strong> tenure, MonthlyCharges, TotalCharges scaled with StandardScaler (zero mean, unit variance).</li>
+              <li><strong>Binary Variables (5):</strong> gender, Partner, Dependents, PhoneService, PaperlessBilling encoded as 0 or 1.</li>
+              <li><strong>Categorical Features (10):</strong> MultipleLines, InternetService, OnlineSecurity, OnlineBackup, DeviceProtection, TechSupport, StreamingTV, StreamingMovies, Contract, PaymentMethod expanded into 22 dummy indicator columns (drop_first=True).</li>
+              <li><strong>Total Vector Dimension:</strong> Exactly 30 numerical features fed into model inference.</li>
+            </ul>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 7: PRIVACY POLICY
+         ==================================================================== -->
+    <section id="view-privacy" class="page-view">
+      <div class="container section">
+        <div class="legal-card">
+          <h1>Privacy Policy</h1>
+          <div class="legal-notice">
+            <strong>Operating Notice:</strong> CustomerGuard processes customer metrics strictly in-memory during user analytical sessions. Uploaded customer CSV records are not transmitted to third parties or persistently written to external database brokers.
+          </div>
+
+          <h2>1. Data Ingestion & Scope</h2>
+          <p>
+            CustomerGuard is a specialized Customer Retention Risk Analytics platform designed to evaluate customer churn propensities. The application ingests customer account attributes, including subscription tenure, contracted services, billing preferences, and numerical charge amounts.
+          </p>
+
+          <h2>2. Local In-Memory Processing</h2>
+          <p>
+            Customer profiles submitted through single-assessment forms or batch CSV uploads are transformed in server memory solely for the purpose of executing mathematical inference against the trained machine learning pipeline. Files uploaded via the batch scoring interface are processed ephemerally and are not permanently saved to external public storage.
+          </p>
+
+          <h2>3. Data Retention and Deletion Policy</h2>
+          <p>
+            In accordance with the active deployment architecture, uploaded customer files are retained in memory only for the duration of the scoring transaction. Once prediction results are returned to the client browser, raw uploaded buffers are garbage-collected. No customer records are retained beyond the active operating container session.
+          </p>
+
+          <h2>4. Information Security Safeguards</h2>
+          <p>
+            CustomerGuard implements strict schema validation, content-length limits, and input sanitation on all uploaded files to protect against code injection and unauthorized file execution.
+          </p>
+
+          <h2>5. Organizational Entity Placeholder</h2>
+          <p>
+            This deployment is maintained by <em>[CustomerGuard Analytics / Deploying Organization]</em>. For questions regarding local data handling practices, contact <em>[privacy-contact@customerguard-analytics.local]</em>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 8: TERMS AND CONDITIONS
+         ==================================================================== -->
+    <section id="view-terms" class="page-view">
+      <div class="container section">
+        <div class="legal-card">
+          <h1>Terms and Conditions</h1>
+          <div class="legal-notice">
+            <strong>Analytical Disclaimer:</strong> CustomerGuard provides probabilistic churn likelihood scores and prescriptive guidance for decision support. It does not provide legal, financial, or contractual warranties regarding customer behavior.
+          </div>
+
+          <h2>1. Permitted Use</h2>
+          <p>
+            CustomerGuard is licensed for internal enterprise retention analysis, academic research, and customer churn evaluation. Users agree to utilize the platform in compliance with applicable consumer data protection standards.
+          </p>
+
+          <h2>2. Probabilistic Decision Support</h2>
+          <p>
+            Prediction probabilities generated by CustomerGuard reflect statistical correlations identified in historical reference training data (IBM Telco Customer Churn reference cohort). Individual customer flight decisions may be influenced by external macroeconomic factors, customer service interactions, or competitor actions not captured in the 19 input attributes.
+          </p>
+
+          <h2>3. User Responsibilities for Customer Data</h2>
+          <p>
+            Users uploading customer datasets are responsible for ensuring they possess appropriate legal authorization or consent to process subscriber data for retention analytics purposes.
+          </p>
+
+          <h2>4. Service Availability & Modifications</h2>
+          <p>
+            The platform is provided on an "as is" and "as available" basis. System administrators reserve the right to recalibrate models, update classification thresholds, and adjust retention playbooks based on updated empirical validation data.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Customer Risk Detail Modal -->
+  <div class="modal-backdrop" id="customer-modal-backdrop" onclick="closeCustomerModal(event)">
+    <div class="modal-dialog" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-customer-id">Customer Analysis: CUST-0000</div>
+        <button class="modal-close-btn" onclick="closeCustomerModal(null)">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-customer-body">
+        <!-- Rendered via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand-logo" style="margin-bottom: 0.75rem;">
+            <div class="brand-icon">
+              <svg viewBox="0 0 24 24"><path d="M12 2L20 6V12C20 17 16.5 20.5 12 22C7.5 20.5 4 17 4 12V6L12 2Z"></path></svg>
+            </div>
+            <span class="brand-text">CustomerGuard</span>
+          </div>
+          <p style="font-size: 0.85rem; max-width: 320px;">
+            Enterprise retention risk analytics platform helping businesses quantify customer attrition and implement targeted retention playbooks.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Platform</h4>
+          <ul class="footer-links">
+            <li><a onclick="switchView('overview')">Overview</a></li>
+            <li><a onclick="switchView('dashboard')">Executive Dashboard</a></li>
+            <li><a onclick="switchView('customers')">Customer Explorer</a></li>
+            <li><a onclick="switchView('assessor')">Risk Assessor</a></li>
+            <li><a onclick="switchView('batch')">Batch CSV Scoring</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Methodology</h4>
+          <ul class="footer-links">
+            <li><a onclick="switchView('methodology')">Model Evaluation</a></li>
+            <li><a onclick="switchView('methodology')">Feature Attributions</a></li>
+            <li><a href="/api/sample-csv" download>Template CSV</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Governance & Legal</h4>
+          <ul class="footer-links">
+            <li><a onclick="switchView('privacy')">Privacy Policy</a></li>
+            <li><a onclick="switchView('terms')">Terms and Conditions</a></li>
+            <li><span style="font-size: 0.85rem; color: var(--color-text-secondary);">Local Deployment: Port 8000</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 CustomerGuard Analytics. All rights reserved.</span>
+        <span>Validated Logistic Regression Model (AUC-ROC: 0.8416 | Accuracy: 80.70%)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

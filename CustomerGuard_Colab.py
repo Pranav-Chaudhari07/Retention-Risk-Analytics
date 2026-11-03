@@ -15,6 +15,14 @@
 import warnings
 warnings.filterwarnings("ignore")
 
+import sys
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -79,12 +87,12 @@ num_cols = ["tenure", "MonthlyCharges", "TotalCharges"]
 for col in num_cols:
     missing = df[col].isnull().sum()
     if missing > 0:
-        df[col].fillna(df[col].median(), inplace=True)
+        df[col] = df[col].fillna(df[col].median())
         print(f"  Imputed {missing} missing values in '{col}' with median")
 
 # --- Step 3: Drop customerID (not a feature) ---
 if "customerID" in df.columns:
-    df.drop(columns=["customerID"], inplace=True)
+    df = df.drop(columns=["customerID"])
 
 # --- Step 4: Encode target variable ---
 df["Churn"] = df["Churn"].map({"Yes": 1, "No": 0})
@@ -649,9 +657,11 @@ if "MonthlyCharges" in results_test.columns:
         results_test[results_test["risk_level"] == l]["MonthlyCharges"].values
         for l in ["Low","Medium","High"]
     ]
-    bp = ax6.boxplot(box_data, labels=["Low","Medium","High"],
+    bp = ax6.boxplot(box_data,
                      patch_artist=True,
                      medianprops={"color":"black","linewidth":2})
+    ax6.set_xticks([1, 2, 3])
+    ax6.set_xticklabels(["Low", "Medium", "High"])
     for patch, color in zip(bp["boxes"], ["seagreen","goldenrod","tomato"]):
         patch.set_facecolor(color)
         patch.set_alpha(0.7)
