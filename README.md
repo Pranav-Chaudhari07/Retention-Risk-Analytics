@@ -1,181 +1,352 @@
-# CustomerGuard — Retention Risk Analytics
+# Project Logbook – Semester Project
 
-**CustomerGuard** is a full-stack Customer Churn Prediction and Retention Risk Analytics web application built for academic evaluation and portfolio demonstration. It combines a calibrated **Logistic Regression** machine learning pipeline, **SHAP (`LinearExplainer`)** feature attribution, a **FastAPI** backend, and a responsive **HTML5/CSS3/JavaScript** dashboard to identify at-risk telecom subscribers and support proactive retention planning.
+### **Project Title: CustomerGuard – AI/ML-Based Customer Churn Prediction and Retention Risk Analytics**
 
----
-
-## Main Features
-
-1. **Executive Analytics Dashboard**
-   - Live backend-driven KPI cards: Test Cohort Customers (`1,409`), High-Risk (`376`), Medium-Risk (`322`), Low-Risk (`711`), Model ROC-AUC (`0.8412`), and Model Accuracy (`73.88%`).
-   - Interactive SVG Churn Risk Distribution donut chart with count and percentage breakdown.
-   - Hold-out test-set performance metrics (`ROC-AUC`, `Accuracy`, `Precision`, `Recall`, `F1-Score`) and live 2×2 Confusion Matrix (`749 TN`, `286 FP`, `82 FN`, `292 TP`).
-   - Diverging horizontal bar chart of the top 5 global Logistic Regression log-odds coefficients.
-   - Historical churn rate comparisons across Contract Type, Internet Service Tier, and Payment Method.
-2. **Customer Cohort Explorer**
-   - Paginated, searchable, and filterable table of all `1,409` stratified hold-out test customers (`Risk Tier`, `Contract`, `Internet Service`, and `Customer ID` search).
-   - Customer Detail Modal showing risk score, account profile, and retention action plan.
-   - Full filtered CSV export protected against spreadsheet formula injection.
-3. **Single Customer Risk Assessor & SHAP Explainability**
-   - Real-time churn probability scoring for individual customer profiles (19 input attributes) with built-in High-, Medium-, and Low-Risk benchmark presets.
-   - Visual risk indicator bar, independent **Risk Category** (`Low` `< 40%`, `Medium` `40–70%`, `High` `>= 70%`), and binary **Predicted Class** (`0.50` threshold: `Churn (Class 1)` vs. `Retained (Class 0)`).
-   - Diverging horizontal SHAP contribution chart (Class 1 log-odds) with plain-English directional explanations and suggested retention actions.
-4. **What-If Churn Risk Simulator**
-   - Load any existing test-cohort customer (read-only) and modify 6 key attributes (`Contract`, `InternetService`, `PaymentMethod`, `PaperlessBilling`, `MonthlyCharges`, `tenure`) to compare original vs. hypothetical probability, risk tier, and predicted class in percentage points (`pp`) without altering the original record.
-5. **Batch CSV Scoring & Export**
-   - Upload IBM Telco-compatible `.csv` files (up to `5,000` rows / `10 MB`) with row-level schema, numeric range, and categorical validation.
-   - Paginated (`25` rows/page) and filterable batch results table with summary KPIs (`Processed`, `High`, `Medium`, `Low`, `Average Churn Risk`).
-   - Full CSV export preserving all original columns plus `churn_probability`, `risk_level`, and `predicted_class`, with spreadsheet formula-injection protection.
-6. **Methodology, Privacy & Terms Views**
-   - Comparative benchmark table (`Logistic Regression`, `Random Forest`, `XGBoost`), preprocessing specifications, and local in-memory privacy/governance notices.
+| Sr. No. | Contents | Date |
+|---|---|---|
+| 1 | Project Group Formation |  |
+| 2 | Project Topic Finalization |  |
+| 3 | Identified and analyzed the functional and non-functional requirements of the proposed customer churn prediction system |  |
+| 4 | Designed the overall system architecture, workflow, data-processing pipeline, and module interactions |  |
+| 5 | Implementation Phase – I: Collected and explored the IBM Telco Customer Churn dataset, performed preprocessing, and developed and evaluated machine learning models |  |
+| 6 | Developed the web interface and integrated the trained machine learning model with the backend |  |
+| 7 | Implementation Phase – II: Developed the dashboard, customer churn assessment, model explainability, and what-if simulation modules |  |
+| 8 | Implementation Phase – III: Implemented CSV batch prediction, customer risk analysis, filtering, and prediction export functionality |  |
+| 9 | Conducted functional, integration, validation, security, and responsive interface testing |  |
+| 10 | Evaluated machine learning model performance and analyzed results using classification metrics and explainability techniques |  |
+| 11 | Prepared project documentation, finalized the application, and summarized conclusions and future scope |  |
 
 ---
 
-## Technology Stack
+# CustomerGuard – AI/ML-Based Customer Churn Prediction and Retention Risk Analytics
 
-- **Backend:** Python 3.12+, FastAPI, Uvicorn, Pydantic
-- **Machine Learning & Explainability:** scikit-learn, SHAP (`LinearExplainer`), XGBoost (benchmark), pandas, NumPy, joblib
-- **Frontend:** Vanilla HTML5, CSS3 (responsive Navy/Teal design system with mobile hamburger navigation), ES6 JavaScript, inline SVG visualizations
+## 1. Overview
 
----
+CustomerGuard is an AI/ML-powered customer churn prediction and retention risk analytics web application designed to identify customers who are likely to discontinue a company's services.
 
-## System Architecture
+The system uses machine learning techniques to analyze customer information, service subscriptions, billing details, contract types, payment methods, and other relevant attributes to estimate the probability of customer churn.
+
+It provides individual customer assessment, batch prediction through CSV uploads, interactive dashboards, risk categorization, and model explainability. These features help organizations understand customer behavior, identify high-risk customers, and make more informed customer retention decisions.
+
+The project uses the IBM Telco Customer Churn dataset and a trained Logistic Regression model selected through model comparison.
+
+## 2. Objectives
+
+- Predict the likelihood of customer churn using machine learning.
+- Identify customers with high, medium, and low churn risk.
+- Provide individual and batch customer churn predictions.
+- Visualize customer churn patterns through an interactive dashboard.
+- Explain the factors influencing individual predictions using SHAP.
+- Provide a what-if simulator to explore how changes in customer attributes affect predicted churn probability.
+- Help organizations make data-driven customer retention decisions.
+
+## 3. Features
+
+- Individual Customer Churn Prediction
+- CSV-Based Batch Prediction
+- Customer Risk Classification
+- Churn Probability Calculation
+- Interactive Analytics Dashboard
+- Customer Search and Filtering
+- Customer-Level Risk Assessment
+- SHAP-Based Model Explainability
+- What-If Scenario Simulation
+- CSV Prediction Export
+- Model Performance Visualization
+- Responsive Web Interface
+- Input Validation and Error Handling
+
+## 4. Project Architecture
 
 ```text
-+---------------------------------------------------------------+
-|                Frontend SPA (static/)                         |
-|  index.html | style.css | script.js (8 hash-routed views)     |
-+------------------------------+--------------------------------+
-                               | HTTP / JSON / Multipart CSV
-                               v
-+---------------------------------------------------------------+
-|                  FastAPI Backend (app.py)                     |
-|  - CORS (trusted local/configured origins)                    |
-|  - Pydantic input validation & row-level CSV validation       |
-|  - In-memory cached IBM Telco stats & 1,409-row test cohort   |
-+------------------------------+--------------------------------+
-                               |
-                               v
-+---------------------------------------------------------------+
-|           Serialized ML Artifacts (best_model.pkl)            |
-|  - LogisticRegression (class_weight="balanced", 30 features)  |
-|  - StandardScaler                                             |
-|  - 100-sample SHAP LinearExplainer background                 |
-+---------------------------------------------------------------+
+             User
+              |
+              v
+       CustomerGuard Web UI
+              |
+       +------+------+
+       |             |
+       v             v
+ Individual       CSV Batch
+ Assessment      Upload
+       |             |
+       +------+------+
+              |
+              v
+       FastAPI Backend
+              |
+              v
+      Input Validation
+              |
+              v
+     Data Preprocessing
+              |
+              v
+     Trained ML Pipeline
+       (Logistic Regression)
+              |
+              v
+      Churn Probability
+              |
+              v
+       Risk Classification
+      High / Medium / Low
+              |
+       +------+------+
+       |             |
+       v             v
+  SHAP-Based      Dashboard &
+  Explanation     Analytics
+       |             |
+       +------+------+
+              |
+              v
+       Display Results
+              |
+              v
+     Download Predictions
 ```
 
----
+## 5. Technology Stack
 
-## Machine Learning Model Information
+### Frontend
+- HTML5
+- CSS3
+- JavaScript (ES6)
+- Responsive Web Design
+- SVG-Based Data Visualizations
 
-- **Production Algorithm:** `LogisticRegression(max_iter=1000, random_state=42, class_weight="balanced")`
-- **Feature Vector (`30` features):**
-  - `3` scaled continuous variables (`tenure`, `MonthlyCharges`, `TotalCharges`) via `StandardScaler`
-  - `5` deterministically encoded binary variables (`gender`, `Partner`, `Dependents`, `PhoneService`, `PaperlessBilling`)
-  - `1` numeric binary indicator (`SeniorCitizen`)
-  - `21` one-hot encoded indicator columns (`drop_first=True`) across 10 multi-class categorical attributes
-- **Explainability:** `shap.LinearExplainer` initialized once at startup using a 100-sample scaled training background (`shap_background`), explaining **Class 1 (Churn)** in log-odds space.
-- **Hold-Out Test Evaluation (`20%` stratified split, `N = 1,409`):**
+### Backend
+- Python
+- FastAPI
+- Uvicorn
+- Pydantic
 
-| Model | Accuracy | Precision | Recall | F1-Score | ROC-AUC | Status |
-| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Logistic Regression (Balanced)** | **73.88%** | **50.52%** | **78.07%** | **61.34%** | **0.8412** | **Selected Production Model** |
-| Random Forest (200 Trees) | 76.86% | 55.53% | 64.44% | 59.65% | 0.8257 | Benchmark |
-| XGBoost (200 Estimators) | 75.30% | 53.04% | 60.70% | 56.61% | 0.8072 | Benchmark |
+### Machine Learning and Data Processing
+- Scikit-learn
+- Pandas
+- NumPy
+- XGBoost
+- SHAP
+- Joblib
 
----
+### Data Visualization
+- Matplotlib
+- Seaborn
+- JavaScript-based dashboard visualizations
 
-## Dataset Description
+### Development and Testing
+- Jupyter Notebook
+- Python
+- CSV Dataset
+- API and functional testing
 
-- **Source:** IBM Telco Customer Churn dataset (`Telecom_customer_churn.csv`)
-- **Size:** `7,043` customer records (`5,634` training / `1,409` hold-out test, `80/20` stratified split)
-- **Baseline Churn Rate:** `26.54%` (`1,869` churned, `5,174` retained)
-- **Missing Value Handling:** `11` accounts with `tenure = 0` have blank `TotalCharges` strings; these are safely coerced to numeric and imputed during preprocessing.
+## 6. Dataset
 
----
+The project uses the **IBM Telco Customer Churn dataset**, which contains customer information related to telecommunications services.
 
-## Installation Instructions
+Dataset details:
 
-### Prerequisites
-- **Python 3.12+** installed on your system.
+- Total Records: 7,043
+- Original Features: 21 columns
+- Target Variable: Churn
+- Prediction Classes: Yes (Churn) and No (Retained)
 
-### 1. Create and Activate a Virtual Environment
+The dataset contains information such as:
 
-**Windows (PowerShell):**
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+- Customer demographics
+- Gender and senior citizen status
+- Partner and dependent information
+- Tenure
+- Internet and phone services
+- Contract type
+- Payment method
+- Monthly charges
+- Total charges
+- Customer churn status
+
+The dataset is used for model development, evaluation, and customer churn analysis.
+
+## 7. Machine Learning Workflow
+
+### 7.1 Data Collection
+Collected the IBM Telco Customer Churn dataset containing customer service, billing, contract, and demographic information.
+
+### 7.2 Data Preprocessing
+- Handled missing values in the TotalCharges column.
+- Converted numerical attributes into appropriate data types.
+- Encoded binary categorical variables.
+- Applied one-hot encoding to categorical features.
+- Prepared the final feature set for model training.
+
+### 7.3 Model Development
+Implemented and compared the following machine learning algorithms:
+
+- Logistic Regression
+- Random Forest Classifier
+- XGBoost Classifier
+
+Logistic Regression was selected as the final model based on the model evaluation results.
+
+### 7.4 Model Evaluation
+Evaluated model performance using:
+
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- ROC-AUC Score
+- Confusion Matrix
+
+### 7.5 Model Explainability
+Integrated SHAP (SHapley Additive exPlanations) to identify the features contributing to individual churn predictions.
+
+### 7.6 Deployment
+Integrated the trained machine learning model into a FastAPI backend and developed a responsive web application for customer churn prediction and analysis.
+
+## 8. Project Structure
+
+```text
+CustomerGuard/
+│
+├── app.py
+├── requirements.txt
+├── README.md
+│
+├── best_model.pkl
+├── Telecom_customer_churn.csv
+├── predictions.csv
+│
+├── CustomerGuard_Colab.py
+├── CustomerGuard_Churn_Prediction.ipynb
+│
+├── static/
+│   ├── index.html
+│   ├── style.css
+│   ├── script.js
+│   ├── favicon.svg
+│   └── sample_customers.csv
+│
+└── docs/
+    └── PROJECT_EXPLANATION_GUIDE.md
 ```
 
-**macOS / Linux:**
+*Note: This represents the intended project organization. Adjust filenames and folders to match the actual final repository.*
+
+## 9. Installation and Setup
+
+### Clone Repository
+
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+git clone <YOUR_GITHUB_REPOSITORY_URL>
+
+cd CustomerGuard
 ```
 
-### 2. Install Dependencies
+### Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
----
-
-## Run Instructions
-
-Start the FastAPI server from the project root directory:
+### Run the Web Application
 
 ```bash
-uvicorn app:app --host 127.0.0.1 --port 8000
+uvicorn app:app --reload
 ```
 
-Then open your browser and navigate to:
+### Open in Browser
 
-- **Web Application:** [http://127.0.0.1:8000](http://127.0.0.1:8000)
-- **Interactive API Docs (Swagger UI):** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+```text
+http://127.0.0.1:8000
+```
+
+## 10. Prediction Process
+
+1. The user opens the CustomerGuard web application.
+2. The user enters customer details or uploads a compatible CSV file.
+3. The backend validates the supplied customer information.
+4. The input data is preprocessed using the same feature transformation used during model development.
+5. The trained Logistic Regression model calculates the churn probability.
+6. The customer is categorized into High, Medium, or Low risk.
+7. SHAP explanations identify important factors influencing individual predictions.
+8. Results are displayed through the web interface and can be exported as a CSV file.
+
+## 11. Model Performance Metrics
+
+The final selected Logistic Regression model achieved the following evaluation results on the held-out test dataset:
+
+| Metric | Value |
+|---|---:|
+| Accuracy | 73.88% |
+| Recall | 78.07% |
+| F1 Score | 61.34% |
+| ROC-AUC Score | 0.8412 |
+
+**Model:** Logistic Regression
+
+**Test Dataset Size:** 1,409 customers
+
+These results indicate that the model can identify a substantial proportion of customers who actually churned. The ROC-AUC score indicates good discrimination between churn and non-churn customers.
+
+*Note: These are test-set evaluation metrics, not guaranteed real-world prediction performance.*
+
+## 12. Applications
+
+- Telecommunications Companies
+- Customer Relationship Management (CRM)
+- Subscription-Based Businesses
+- Internet and Service Providers
+- Customer Retention Analysis
+- Business Intelligence and Analytics
+- Marketing and Customer Engagement Teams
+
+## 13. Limitations
+
+- The application currently supports the IBM Telco-compatible CSV schema rather than arbitrary datasets.
+- Prediction quality depends on the quality and representativeness of the training dataset.
+- The model identifies churn risk but cannot guarantee that a customer will leave.
+- What-if simulation shows changes in model predictions and does not establish causal relationships.
+- Batch prediction results are maintained in browser memory rather than a permanent database.
+
+## 14. Future Scope
+
+- Integrate additional customer datasets from different industries.
+- Add database support for persistent prediction history.
+- Implement user authentication and role-based access.
+- Introduce automated model retraining and monitoring.
+- Integrate more advanced machine learning and ensemble techniques.
+- Develop automated customer retention recommendation strategies.
+- Deploy the application on a cloud platform.
+- Add real-time integration with CRM systems.
+
+## 15. Conclusion
+
+CustomerGuard demonstrates how machine learning can be applied to customer churn prediction and retention risk analysis. The system combines data preprocessing, machine learning, explainable AI, interactive visualization, and web application development into a single platform.
+
+By providing individual customer predictions, batch analysis, risk categorization, SHAP explanations, and what-if simulations, the application helps users understand customer churn patterns and make informed retention decisions.
+
+The project provides a practical demonstration of applying AI/ML techniques to a real-world business problem.
+
+## 16. Team Members
+
+- Pranav Chaudhari
+- Darshan Shinde
+- Harsh Mali
+- Pratik Nikwade
+
+## 17. Authors and Academic Details
+
+**College:** R C Patel Institute of Technology
+
+**Department:** Computer Science and Engineering (Data Science)
+
+**Project Guide:** Prof. Priyanka D. Lanjewar
+
+**Academic Year:** 2026–2027
 
 ---
 
-## CSV Upload Requirements & Supported Schema
+## 18. License
 
-CustomerGuard's Batch Scoring module supports **IBM Telco-compatible CSV files** (not arbitrary schemas):
-
-- **File Format:** `.csv` only
-- **Limits:** Maximum `5,000` rows and `10 MB` file size per upload
-- **Optional Column:** `customerID` (auto-generated as `BATCH-0001`, etc., if omitted)
-- **Required Columns (`19`):**
-  - **Numeric:** `SeniorCitizen` (`0` or `1`), `tenure` (`0`–`120`), `MonthlyCharges` (`0`–`1000`), `TotalCharges` (`0`–`50000`; blank values imputed with cohort median)
-  - **Binary (`Yes` / `No`):** `Partner`, `Dependents`, `PhoneService`, `PaperlessBilling`
-  - **Gender:** `Female`, `Male`
-  - **MultipleLines:** `Yes`, `No`, `No phone service`
-  - **InternetService:** `DSL`, `Fiber optic`, `No`
-  - **Internet Add-Ons (`OnlineSecurity`, `OnlineBackup`, `DeviceProtection`, `TechSupport`, `StreamingTV`, `StreamingMovies`):** `Yes`, `No`, `No internet service`
-  - **Contract:** `Month-to-month`, `One year`, `Two year`
-  - **PaymentMethod:** `Electronic check`, `Mailed check`, `Bank transfer (automatic)`, `Credit card (automatic)`
-
-A ready-to-use sample CSV template is available via `GET /api/sample-csv` or the **Download Template CSV** button in the Batch Scoring view.
-
----
-
-## API Endpoint Summary
-
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/` | Serves the CustomerGuard Single-Page Application |
-| `GET` | `/api/dataset-stats` | Historical dataset statistics, segment churn rates, and test-cohort risk distribution |
-| `GET` | `/api/model-info` | Model metadata, test-set metrics, confusion matrix, model comparison, and coefficients |
-| `GET` | `/api/test-cohort` | Paginated and filterable (`risk_level`, `contract`, `internet_service`, `search`) test cohort |
-| `GET` | `/api/test-cohort/{customer_id}` | Read-only 19-attribute profile and original prediction for a single test-cohort customer |
-| `POST` | `/predict` | Single-customer churn probability, risk level, predicted class, SHAP values, and suggestions |
-| `POST` | `/api/batch-predict` | Validates and scores an uploaded IBM Telco-compatible CSV file |
-| `GET` | `/api/sample-csv` | Downloads `customerguard_sample_dataset.csv` template |
-
----
-
-## Project Limitations
-
-- **Session-Only Batch Results:** Batch scoring results are stored ephemerally in browser memory for the active session; there is no persistent database.
-- **IBM Telco-Compatible Schema Only:** Uploaded CSVs must conform to the 19-attribute IBM Telco schema.
-- **Exact Categorical-Value Validation:** Categorical fields in uploaded CSVs are validated case-sensitively against the exact supported IBM Telco category strings (e.g., `"Month-to-month"`, `"Fiber optic"`).
-- **Decision-Support Scope:** Predicted churn probabilities, SHAP attributions, and What-If scenarios reflect statistical patterns learned by the linear model and should be treated as decision-support guidance rather than causal proof or guaranteed retention outcomes.
-
+This project is developed for academic and research purposes.
