@@ -35,8 +35,6 @@
           <li><span class="nav-link" id="nav-assessor" onclick="switchView('assessor')">Risk Assessor</span></li>
           <li><span class="nav-link" id="nav-batch" onclick="switchView('batch')">Batch Scoring</span></li>
           <li><span class="nav-link" id="nav-methodology" onclick="switchView('methodology')">Methodology</span></li>
-          <li><span class="nav-link" id="nav-privacy" onclick="switchView('privacy')">Privacy</span></li>
-          <li><span class="nav-link" id="nav-terms" onclick="switchView('terms')">Terms</span></li>
         </ul>
       </nav>
 
@@ -1030,7 +1028,7 @@
           <div class="whatif-disclaimer" style="text-align: left; margin-bottom: 1.25rem;">
             <strong>Supported Schema (IBM Telco-Compatible CSV):</strong> CustomerGuard validates and scores datasets matching the 19-attribute IBM Telco schema (not arbitrary schemas).
             <div style="margin-top: 0.4rem; font-size: 0.78rem; color: var(--color-text-secondary);">
-              <strong>Required columns (19):</strong> <code>gender</code>, <code>SeniorCitizen</code> (0/1), <code>Partner</code>, <code>Dependents</code>, <code>tenure</code> (0–120), <code>PhoneService</code>, <code>MultipleLines</code>, <code>InternetService</code>, <code>OnlineSecurity</code>, <code>OnlineBackup</code>, <code>DeviceProtection</code>, <code>TechSupport</code>, <code>StreamingTV</code>, <code>StreamingMovies</code>, <code>Contract</code>, <code>PaperlessBilling</code>, <code>PaymentMethod</code>, <code>MonthlyCharges</code> (0–1000), <code>TotalCharges</code>. Optional: <code>customerID</code>. Limits: up to 5,000 rows and 10 MB.
+              <strong>Required columns (19):</strong> <code>gender</code>, <code>SeniorCitizen</code> (0/1), <code>Partner</code>, <code>Dependents</code>, <code>tenure</code> (0–120), <code>PhoneService</code>, <code>MultipleLines</code>, <code>InternetService</code>, <code>OnlineSecurity</code>, <code>OnlineBackup</code>, <code>DeviceProtection</code>, <code>TechSupport</code>, <code>StreamingTV</code>, <code>StreamingMovies</code>, <code>Contract</code>, <code>PaperlessBilling</code>, <code>PaymentMethod</code>, <code>MonthlyCharges</code> (0–1000), <code>TotalCharges</code>. Optional: <code>customerID</code>. Limits: up to 10,000 rows and 10 MB.
             </div>
           </div>
 
@@ -1041,7 +1039,7 @@
               <line x1="12" y1="3" x2="12" y2="15"></line>
             </svg>
             <div class="dropzone-text">Click or drag customer CSV file here to upload</div>
-            <div class="dropzone-hint">IBM Telco-compatible schema required (.csv only, max 5,000 rows, max 10 MB).</div>
+            <div class="dropzone-hint">IBM Telco-compatible schema required (.csv only, max 10,000 rows, max 10 MB).</div>
             <input type="file" id="file-upload-input" accept=".csv" style="display: none;" onchange="handleFileSelect(event)">
           </div>
 
@@ -1247,79 +1245,6 @@
       </div>
     </section>
 
-    <!-- ====================================================================
-         VIEW 7: PRIVACY POLICY
-         ==================================================================== -->
-    <section id="view-privacy" class="page-view">
-      <div class="container section">
-        <div class="legal-card">
-          <h1>Privacy Policy</h1>
-          <div class="legal-notice">
-            <strong>Operating Notice:</strong> CustomerGuard processes customer metrics strictly in-memory during user analytical sessions. Uploaded customer CSV records are not transmitted to third parties or persistently written to external database brokers.
-          </div>
-
-          <h2>1. Data Ingestion & Scope</h2>
-          <p>
-            CustomerGuard is a specialized Customer Retention Risk Analytics platform designed to evaluate customer churn propensities. The application ingests customer account attributes, including subscription tenure, contracted services, billing preferences, and numerical charge amounts.
-          </p>
-
-          <h2>2. Local In-Memory Processing</h2>
-          <p>
-            Customer profiles submitted through single-assessment forms or batch CSV uploads are transformed in server memory solely for the purpose of executing mathematical inference against the trained machine learning pipeline. Files uploaded via the batch scoring interface are processed ephemerally and are not permanently saved to external public storage.
-          </p>
-
-          <h2>3. Data Retention and Deletion Policy</h2>
-          <p>
-            In accordance with the active deployment architecture, uploaded customer files are retained in memory only for the duration of the scoring transaction. Once prediction results are returned to the client browser, raw uploaded buffers are garbage-collected. No customer records are retained beyond the active operating container session.
-          </p>
-
-          <h2>4. Information Security Safeguards</h2>
-          <p>
-            CustomerGuard implements strict schema validation, content-length limits, and input sanitation on all uploaded files to protect against code injection and unauthorized file execution.
-          </p>
-
-          <h2>5. Organizational Entity Placeholder</h2>
-          <p>
-            This deployment is maintained by <em>[CustomerGuard Analytics / Deploying Organization]</em>. For questions regarding local data handling practices, contact <em>[privacy-contact@customerguard-analytics.local]</em>.
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ====================================================================
-         VIEW 8: TERMS AND CONDITIONS
-         ==================================================================== -->
-    <section id="view-terms" class="page-view">
-      <div class="container section">
-        <div class="legal-card">
-          <h1>Terms and Conditions</h1>
-          <div class="legal-notice">
-            <strong>Analytical Disclaimer:</strong> CustomerGuard provides probabilistic churn likelihood scores and prescriptive guidance for decision support. It does not provide legal, financial, or contractual warranties regarding customer behavior.
-          </div>
-
-          <h2>1. Permitted Use</h2>
-          <p>
-            CustomerGuard is licensed for internal enterprise retention analysis, academic research, and customer churn evaluation. Users agree to utilize the platform in compliance with applicable consumer data protection standards.
-          </p>
-
-          <h2>2. Probabilistic Decision Support</h2>
-          <p>
-            Prediction probabilities generated by CustomerGuard reflect statistical correlations identified in historical reference training data (IBM Telco Customer Churn reference cohort). Individual customer flight decisions may be influenced by external macroeconomic factors, customer service interactions, or competitor actions not captured in the 19 input attributes.
-          </p>
-
-          <h2>3. User Responsibilities for Customer Data</h2>
-          <p>
-            Users uploading customer datasets are responsible for ensuring they possess appropriate legal authorization or consent to process subscriber data for retention analytics purposes.
-          </p>
-
-          <h2>4. Service Availability & Modifications</h2>
-          <p>
-            The platform is provided on an "as is" and "as available" basis. System administrators reserve the right to recalibrate models, update classification thresholds, and adjust retention playbooks based on updated empirical validation data.
-          </p>
-        </div>
-      </div>
-    </section>
-
   </main>
 
   <!-- Customer Risk Detail Modal -->
@@ -1372,10 +1297,8 @@
         </div>
 
         <div class="footer-col">
-          <h4>Governance & Legal</h4>
+          <h4>Deployment</h4>
           <ul class="footer-links">
-            <li><a onclick="switchView('privacy')">Privacy Policy</a></li>
-            <li><a onclick="switchView('terms')">Terms and Conditions</a></li>
             <li><span style="font-size: 0.85rem; color: var(--color-text-secondary);">Local Deployment: Port 8000</span></li>
           </ul>
         </div>

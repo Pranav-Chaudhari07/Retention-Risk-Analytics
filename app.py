@@ -578,8 +578,8 @@ async def batch_predict(file: UploadFile = File(...)):
     if df.empty:
         raise HTTPException(status_code=400, detail="The uploaded CSV file contains no customer rows.")
 
-    if len(df) > 5000:
-        raise HTTPException(status_code=400, detail="Batch exceeds maximum allowed limit of 5,000 records per upload.")
+    if len(df) > 10000:
+        raise HTTPException(status_code=400, detail="Batch exceeds maximum allowed limit of 10,000 records per upload.")
 
     # Validate required fields (IBM Telco-compatible schema)
     required_cols = [

@@ -27,7 +27,7 @@ const appState = {
 // 1. View Switching and Routing
 // -----------------------------------------------------------------------------
 function switchView(viewName) {
-  const validViews = ['overview', 'dashboard', 'customers', 'assessor', 'batch', 'methodology', 'privacy', 'terms'];
+  const validViews = ['overview', 'dashboard', 'customers', 'assessor', 'batch', 'methodology'];
   if (!validViews.includes(viewName)) {
     viewName = 'overview';
   }
