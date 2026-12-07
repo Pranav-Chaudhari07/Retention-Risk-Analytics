@@ -25,6 +25,8 @@ if sys.platform == "win32":
 
 import numpy as np
 import pandas as pd
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import seaborn as sns
 
@@ -90,20 +92,25 @@ for col in num_cols:
         df[col] = df[col].fillna(df[col].median())
         print(f"  Imputed {missing} missing values in '{col}' with median")
 
-# --- Step 3: Drop customerID (not a feature) ---
+# --- Step 3: Extract and drop customerID (not a feature) ---
+customer_ids = df["customerID"].copy() if "customerID" in df.columns else pd.Series(range(len(df)))
 if "customerID" in df.columns:
     df = df.drop(columns=["customerID"])
 
 # --- Step 4: Encode target variable ---
 df["Churn"] = df["Churn"].map({"Yes": 1, "No": 0})
 
-# --- Step 5: Label encode binary columns ---
-binary_cols = ["gender", "Partner", "Dependents", "PhoneService",
-               "PaperlessBilling"]
-for col in binary_cols:
+# --- Step 5: Encode binary columns with explicit deterministic mapping ---
+binary_mappings = {
+    "gender": {"Female": 0, "Male": 1},
+    "Partner": {"No": 0, "Yes": 1},
+    "Dependents": {"No": 0, "Yes": 1},
+    "PhoneService": {"No": 0, "Yes": 1},
+    "PaperlessBilling": {"No": 0, "Yes": 1},
+}
+for col, mapping in binary_mappings.items():
     if col in df.columns:
-        le = LabelEncoder()
-        df[col] = le.fit_transform(df[col].astype(str))
+        df[col] = df[col].map(mapping).fillna(0).astype(int)
 
 # --- Step 6: One-hot encode multi-class columns ---
 multi_cols = ["MultipleLines", "InternetService", "OnlineSecurity",
@@ -182,12 +189,12 @@ plt.savefig("correlation_matrix.png", dpi=150, bbox_inches="tight")
 plt.show()
 print("✅ Correlation matrix saved")
 
-# Plot: Tenure histogram
+# Plot: Feature distributions
 fig, axes = plt.subplots(1, 3, figsize=(15, 4))
 fig.suptitle("Feature Distributions: Churned vs Stayed", fontweight="bold")
 for ax, col in zip(axes, ["tenure", "MonthlyCharges", "TotalCharges"]):
-    churn_vals = df_raw[df_raw["Churn"] == "Yes"][col].dropna()
-    stay_vals  = df_raw[df_raw["Churn"] == "No"][col].dropna()
+    churn_vals = pd.to_numeric(df_raw[df_raw["Churn"] == "Yes"][col], errors="coerce").dropna()
+    stay_vals  = pd.to_numeric(df_raw[df_raw["Churn"] == "No"][col], errors="coerce").dropna()
     ax.hist(stay_vals,  bins=30, alpha=0.7, color="steelblue", label="Stayed")
     ax.hist(churn_vals, bins=30, alpha=0.7, color="tomato",    label="Churned")
     ax.set_title(col)
@@ -201,8 +208,8 @@ plt.show()
 # ─────────────────────────────────────────────────────────────────────────────
 # CELL 6 — Train / Test Split + Feature Scaling
 # ─────────────────────────────────────────────────────────────────────────────
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.20, random_state=42, stratify=y)
+X_train, X_test, y_train, y_test, id_train, id_test = train_test_split(
+    X, y, customer_ids, test_size=0.20, random_state=42, stratify=y)
 
 scaler = StandardScaler()
 X_train_sc = scaler.fit_transform(X_train)
@@ -223,11 +230,13 @@ print("=" * 55)
 print("  MODEL TRAINING")
 print("=" * 55)
 
+pos_weight = float((y_train == 0).sum() / (y_train == 1).sum()) if (y_train == 1).sum() > 0 else 1.0
 models = {
-    "Logistic Regression": LogisticRegression(max_iter=1000, random_state=42),
-    "Random Forest":       RandomForestClassifier(n_estimators=200, random_state=42, n_jobs=-1),
+    "Logistic Regression": LogisticRegression(max_iter=1000, random_state=42, class_weight="balanced"),
+    "Random Forest":       RandomForestClassifier(n_estimators=200, random_state=42, n_jobs=-1, class_weight="balanced"),
     "XGBoost":             XGBClassifier(n_estimators=200, random_state=42,
-                                         use_label_encoder=False, eval_metric="logloss",
+                                         scale_pos_weight=pos_weight,
+                                         eval_metric="logloss",
                                          verbosity=0),
 }
 
@@ -469,21 +478,21 @@ if len(high_risk_idx) > 0:
 # ─────────────────────────────────────────────────────────────────────────────
 RECOMMENDATION_RULES = {
     "tenure":            {"direction": "negative",
-                          "text": "🎁 Enroll customer in a Loyalty Reward Program"},
+                          "text": "Enroll customer in a loyalty reward program"},
     "Contract":          {"direction": "positive",
-                          "text": "📋 Offer upgrade to a 1-year or 2-year contract"},
+                          "text": "Offer upgrade to a 1-year or 2-year contract"},
     "MonthlyCharges":    {"direction": "positive",
-                          "text": "💰 Offer a discounted pricing plan or bundle"},
+                          "text": "Offer a discounted pricing plan or service bundle"},
     "TechSupport":       {"direction": "positive",
-                          "text": "🔧 Provide complimentary TechSupport upgrade"},
+                          "text": "Provide complimentary technical support upgrade"},
     "OnlineSecurity":    {"direction": "positive",
-                          "text": "🔒 Provide complimentary OnlineSecurity upgrade"},
+                          "text": "Provide complimentary online security upgrade"},
     "InternetService":   {"direction": "positive",
-                          "text": "🌐 Review and improve Internet service package"},
+                          "text": "Review and optimize Internet service package"},
     "PaperlessBilling":  {"direction": "positive",
-                          "text": "📧 Offer billing assistance and paperless incentive"},
+                          "text": "Offer billing assistance and paperless incentive"},
     "PaymentMethod":     {"direction": "positive",
-                          "text": "💳 Offer convenient automatic payment options"},
+                          "text": "Offer convenient automatic payment options"},
 }
 
 def get_recommendations(risk_level, shap_row, feature_names, top_n=5):
@@ -553,6 +562,7 @@ for i, prob in enumerate(y_prob_best):
     rec_list.append(json.dumps(recs))
 
 predictions_df = pd.DataFrame({
+    "customerID":        id_test.reset_index(drop=True),
     "customer_index":    results_test.index,
     "churn_probability": y_prob_best.round(4),
     "risk_level":        [classify_risk(p) for p in y_prob_best],
@@ -679,11 +689,38 @@ print("✅ Dashboard saved as 'customerguard_dashboard.png'")
 # ─────────────────────────────────────────────────────────────────────────────
 import joblib
 
-# Save the best model and scaler
-joblib.dump({"model": best_model, "scaler": scaler,
-             "feature_names": feature_names,
-             "model_name": best_name},
-            "best_model.pkl")
+# Save the best model, scaler, background for SHAP, and genuine evaluation metrics
+shap_background = shap.sample(X_train_sc, 100, random_state=42)
+
+model_comparison_list = []
+for mname, mmetrics in results.items():
+    model_comparison_list.append({
+        "model": mname,
+        "accuracy": round(float(mmetrics["Accuracy"]), 4),
+        "precision": round(float(mmetrics["Precision"]), 4),
+        "recall": round(float(mmetrics["Recall"]), 4),
+        "f1": round(float(mmetrics["F1"]), 4),
+        "auc_roc": round(float(mmetrics["AUC-ROC"]), 4),
+        "status": "Selected Best Model" if mname == best_name else "Comparative Benchmark"
+    })
+
+joblib.dump({
+    "model": best_model,
+    "scaler": scaler,
+    "feature_names": feature_names,
+    "model_name": best_name,
+    "shap_background": shap_background,
+    "test_metrics": {
+        "accuracy": round(float(results[best_name]["Accuracy"]), 4),
+        "auc_roc": round(float(results[best_name]["AUC-ROC"]), 4),
+        "precision": round(float(results[best_name]["Precision"]), 4),
+        "recall": round(float(results[best_name]["Recall"]), 4),
+        "f1_score": round(float(results[best_name]["F1"]), 4),
+    },
+    "model_comparison": model_comparison_list,
+    "training_samples": int(X_train_sc.shape[0]),
+    "test_samples": int(X_test_sc.shape[0]),
+}, "best_model.pkl")
 print("✅ Model saved as 'best_model.pkl'")
 
 # Download all output files from Colab

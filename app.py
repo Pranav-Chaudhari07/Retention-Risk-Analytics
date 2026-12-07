@@ -8,16 +8,29 @@ import numpy as np
 import shap
 import uvicorn
 from fastapi import FastAPI, HTTPException, UploadFile, File, Query
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List
 from sklearn.model_selection import train_test_split
 
 app = FastAPI(
     title="CustomerGuard Retention Risk Analytics API",
     description="Production-grade customer retention risk analytics and probabilistic churn prediction system.",
-    version="1.0.0"
+    version="1.1.0"
+)
+
+# CORS Middleware configuration (restricted to trusted local/configured origins)
+_raw_origins = os.environ.get("ALLOWED_ORIGINS", "http://127.0.0.1:8000,http://localhost:8000")
+ALLOWED_ORIGINS = [o.strip() for o in _raw_origins.split(",") if o.strip()]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 # -----------------------------------------------------------------------------
@@ -28,14 +41,34 @@ best_model = None
 scaler = None
 feature_names = []
 model_name = "Logistic Regression"
+shap_background = None
+global_explainer = None
+saved_test_metrics = {}
+saved_model_comparison = []
+saved_training_samples = 5634
+saved_test_samples = 1409
 
 try:
     if os.path.exists('best_model.pkl'):
         artifacts = joblib.load('best_model.pkl')
-        best_model = artifacts['model']
-        scaler = artifacts['scaler']
-        feature_names = artifacts['feature_names']
+        best_model = artifacts.get('model')
+        scaler = artifacts.get('scaler')
+        feature_names = artifacts.get('feature_names', [])
         model_name = artifacts.get('model_name', 'Logistic Regression')
+        shap_background = artifacts.get('shap_background')
+        saved_test_metrics = artifacts.get('test_metrics', {})
+        saved_model_comparison = artifacts.get('model_comparison', [])
+        saved_training_samples = artifacts.get('training_samples', 5634)
+        saved_test_samples = artifacts.get('test_samples', 1409)
+
+        # Initialize global SHAP explainer once with calibrated background distribution
+        if best_model is not None and shap_background is not None:
+            try:
+                global_explainer = shap.LinearExplainer(best_model, shap_background)
+                print("Global SHAP LinearExplainer initialized successfully.")
+            except Exception as ex:
+                print(f"Warning: Failed to initialize SHAP LinearExplainer: {ex}")
+
         print(f"Model loaded successfully: {model_name} with {len(feature_names)} features.")
     else:
         print("Warning: 'best_model.pkl' not found.")
@@ -70,6 +103,7 @@ def init_cached_data():
     try:
         if os.path.exists(DATASET_PATH):
             df_raw = pd.read_csv(DATASET_PATH)
+            df_raw['TotalCharges'] = pd.to_numeric(df_raw['TotalCharges'], errors='coerce').fillna(0.0)
             total_customers = len(df_raw)
             churn_counts = df_raw['Churn'].value_counts().to_dict()
             stayed_count = int(churn_counts.get('No', 0))
@@ -87,7 +121,7 @@ def init_cached_data():
             payment_churn = df_raw.groupby('PaymentMethod')['Churn'].apply(lambda s: round((s == 'Yes').mean() * 100, 2)).to_dict()
 
             # Risk distribution from test predictions if available
-            risk_dist = {"Low": 968, "Medium": 352, "High": 89}
+            risk_dist = {"Low": 711, "Medium": 322, "High": 376}
             if os.path.exists(PREDICTIONS_PATH):
                 preds_df = pd.read_csv(PREDICTIONS_PATH)
                 risk_counts = preds_df['risk_level'].value_counts().to_dict()
@@ -127,22 +161,29 @@ def init_cached_data():
                 }
             }
 
-            # Build merged test cohort dataframe (1409 records matching test split)
-            y = df_raw['Churn'].map({'Yes': 1, 'No': 0})
-            _, test_idx = train_test_split(df_raw.index, test_size=0.20, random_state=42, stratify=y)
-            test_raw = df_raw.loc[test_idx].copy().reset_index(drop=True)
-            
+            # Build merged test cohort dataframe (matching customerID from predictions)
             if os.path.exists(PREDICTIONS_PATH):
                 preds_csv = pd.read_csv(PREDICTIONS_PATH)
-                test_raw['churn_probability'] = preds_csv['churn_probability']
-                test_raw['risk_level'] = preds_csv['risk_level']
-                test_raw['actual_churn'] = preds_csv['actual_churn']
-                
+                if 'customerID' in preds_csv.columns and 'customerID' in df_raw.columns:
+                    test_raw = pd.merge(
+                        df_raw,
+                        preds_csv[['customerID', 'churn_probability', 'risk_level', 'actual_churn', 'recommendations']],
+                        on='customerID',
+                        how='inner'
+                    ).reset_index(drop=True)
+                else:
+                    y = df_raw['Churn'].map({'Yes': 1, 'No': 0})
+                    _, test_idx = train_test_split(df_raw.index, test_size=0.20, random_state=42, stratify=y)
+                    test_raw = df_raw.loc[test_idx].copy().reset_index(drop=True)
+                    test_raw['churn_probability'] = preds_csv['churn_probability']
+                    test_raw['risk_level'] = preds_csv['risk_level']
+                    test_raw['actual_churn'] = preds_csv['actual_churn']
+
                 # Parse and clean recommendations JSON
                 cleaned_recs = []
-                for item in preds_csv['recommendations']:
+                for item in test_raw['recommendations']:
                     try:
-                        parsed = json.loads(item)
+                        parsed = json.loads(item) if isinstance(item, str) else item
                         if isinstance(parsed, list):
                             cleaned_list = []
                             for r in parsed:
@@ -158,13 +199,16 @@ def init_cached_data():
                         cleaned_recs.append([{"status": "No intervention required: customer is low-risk."}])
                 test_raw['recommendations'] = cleaned_recs
             else:
+                y = df_raw['Churn'].map({'Yes': 1, 'No': 0})
+                _, test_idx = train_test_split(df_raw.index, test_size=0.20, random_state=42, stratify=y)
+                test_raw = df_raw.loc[test_idx].copy().reset_index(drop=True)
                 test_raw['churn_probability'] = 0.0
                 test_raw['risk_level'] = 'Low'
                 test_raw['actual_churn'] = 0
                 test_raw['recommendations'] = [[] for _ in range(len(test_raw))]
 
             merged_test_cohort_df = test_raw
-            print("Historical dataset statistics and test cohort cached successfully.")
+            print(f"Historical dataset statistics and test cohort ({len(merged_test_cohort_df)} records) cached successfully.")
     except Exception as e:
         print(f"Error initializing cached dataset: {e}")
 
@@ -190,6 +234,9 @@ def classify_risk(prob: float, low_max: float = 0.40, medium_max: float = 0.70) 
     if prob < medium_max:
         return "Medium"
     return "High"
+
+def classify_predicted_class(prob: float, threshold: float = 0.50) -> str:
+    return "Churn (Class 1)" if prob >= threshold else "Retained (Class 0)"
 
 def get_recommendations(risk_level: str, shap_row: np.ndarray, top_n: int = 3):
     if risk_level == "Low":
@@ -224,14 +271,14 @@ def get_recommendations(risk_level: str, shap_row: np.ndarray, top_n: int = 3):
     return recommendations
 
 # -----------------------------------------------------------------------------
-# 4. Pydantic Models
+# 4. Pydantic Models with Range Validation
 # -----------------------------------------------------------------------------
 class CustomerData(BaseModel):
     gender: str
-    SeniorCitizen: int
+    SeniorCitizen: int = Field(..., ge=0, le=1)
     Partner: str
     Dependents: str
-    tenure: float
+    tenure: float = Field(..., ge=0, le=120)
     PhoneService: str
     MultipleLines: str
     InternetService: str
@@ -244,8 +291,8 @@ class CustomerData(BaseModel):
     Contract: str
     PaperlessBilling: str
     PaymentMethod: str
-    MonthlyCharges: float
-    TotalCharges: float
+    MonthlyCharges: float = Field(..., ge=0, le=1000)
+    TotalCharges: float = Field(..., ge=0, le=50000)
 
 # -----------------------------------------------------------------------------
 # 5. Core API Endpoints
@@ -268,49 +315,49 @@ def get_model_information():
         coef_series = pd.Series(best_model.coef_[0], index=feature_names).round(4)
         coef_dict = coef_series.to_dict()
 
+    metrics = saved_test_metrics if saved_test_metrics else {
+        "accuracy": 0.7388,
+        "auc_roc": 0.8412,
+        "precision": 0.5052,
+        "recall": 0.7807,
+        "f1_score": 0.6134
+    }
+
+    comparison = saved_model_comparison if saved_model_comparison else [
+        {
+            "model": "Logistic Regression",
+            "accuracy": metrics.get("accuracy", 0.7388),
+            "precision": metrics.get("precision", 0.5052),
+            "recall": metrics.get("recall", 0.7807),
+            "f1": metrics.get("f1_score", 0.6134),
+            "auc_roc": metrics.get("auc_roc", 0.8412),
+            "status": "Selected Best Model"
+        }
+    ]
+
+    cm_data = None
+    if merged_test_cohort_df is not None and 'actual_churn' in merged_test_cohort_df.columns and 'churn_probability' in merged_test_cohort_df.columns:
+        y_true = merged_test_cohort_df['actual_churn'].astype(int)
+        y_pred = (merged_test_cohort_df['churn_probability'].astype(float) >= 0.50).astype(int)
+        cm_data = {
+            "tn": int(((y_true == 0) & (y_pred == 0)).sum()),
+            "fp": int(((y_true == 0) & (y_pred == 1)).sum()),
+            "fn": int(((y_true == 1) & (y_pred == 0)).sum()),
+            "tp": int(((y_true == 1) & (y_pred == 1)).sum()),
+            "threshold": 0.50,
+            "total": int(len(merged_test_cohort_df))
+        }
+
     return {
         "model_name": model_name,
-        "algorithm": "Logistic Regression (L2 Regularization)",
+        "algorithm": "Logistic Regression (L2 Regularization, Balanced)",
         "framework": "scikit-learn",
-        "training_samples": 5634,
-        "test_samples": 1409,
+        "training_samples": saved_training_samples,
+        "test_samples": saved_test_samples,
         "features_count": len(feature_names),
-        "test_metrics": {
-            "accuracy": 0.8070,
-            "auc_roc": 0.8416,
-            "precision": 0.6584,
-            "recall": 0.5668,
-            "f1_score": 0.6092
-        },
-        "model_comparison": [
-            {
-                "model": "Logistic Regression",
-                "accuracy": 0.8070,
-                "precision": 0.6584,
-                "recall": 0.5668,
-                "f1": 0.6092,
-                "auc_roc": 0.8416,
-                "status": "Selected Best Model"
-            },
-            {
-                "model": "Random Forest",
-                "accuracy": 0.7878,
-                "precision": 0.6289,
-                "recall": 0.4893,
-                "f1": 0.5504,
-                "auc_roc": 0.8232,
-                "status": "Baseline Ensemble"
-            },
-            {
-                "model": "XGBoost",
-                "accuracy": 0.7750,
-                "precision": 0.5877,
-                "recall": 0.5107,
-                "f1": 0.5465,
-                "auc_roc": 0.8131,
-                "status": "Gradient Boosted"
-            }
-        ],
+        "test_metrics": metrics,
+        "confusion_matrix": cm_data,
+        "model_comparison": comparison,
         "risk_thresholds": {
             "low": "< 0.40",
             "medium": "0.40 to 0.70",
@@ -322,7 +369,7 @@ def get_model_information():
 @app.get("/api/test-cohort")
 def get_test_cohort(
     page: int = Query(1, ge=1),
-    page_size: int = Query(25, ge=1, le=100),
+    page_size: int = Query(25, ge=1, le=5000),
     risk_level: Optional[str] = Query(None),
     contract: Optional[str] = Query(None),
     internet_service: Optional[str] = Query(None),
@@ -332,19 +379,25 @@ def get_test_cohort(
     if merged_test_cohort_df is None:
         raise HTTPException(status_code=503, detail="Test cohort dataset is not available.")
     
+    # Handle direct function invocations outside FastAPI dependency resolution
+    risk_level_val = risk_level if isinstance(risk_level, str) else None
+    contract_val = contract if isinstance(contract, str) else None
+    internet_service_val = internet_service if isinstance(internet_service, str) else None
+    search_val = search if isinstance(search, str) else None
+
     filtered_df = merged_test_cohort_df.copy()
 
-    if risk_level and risk_level != "All":
-        filtered_df = filtered_df[filtered_df['risk_level'].str.lower() == risk_level.lower()]
+    if risk_level_val and risk_level_val != "All":
+        filtered_df = filtered_df[filtered_df['risk_level'].str.lower() == risk_level_val.lower()]
     
-    if contract and contract != "All":
-        filtered_df = filtered_df[filtered_df['Contract'].str.lower() == contract.lower()]
+    if contract_val and contract_val != "All":
+        filtered_df = filtered_df[filtered_df['Contract'].str.lower() == contract_val.lower()]
 
-    if internet_service and internet_service != "All":
-        filtered_df = filtered_df[filtered_df['InternetService'].str.lower() == internet_service.lower()]
+    if internet_service_val and internet_service_val != "All":
+        filtered_df = filtered_df[filtered_df['InternetService'].str.lower() == internet_service_val.lower()]
 
-    if search:
-        s = search.strip().lower()
+    if search_val:
+        s = search_val.strip().lower()
         filtered_df = filtered_df[
             filtered_df['customerID'].str.lower().str.contains(s, na=False) |
             filtered_df['PaymentMethod'].str.lower().str.contains(s, na=False)
@@ -371,8 +424,8 @@ def get_test_cohort(
             "Contract": row.get('Contract', 'Month-to-month'),
             "PaperlessBilling": row.get('PaperlessBilling', 'No'),
             "PaymentMethod": row.get('PaymentMethod', 'N/A'),
-            "MonthlyCharges": float(row.get('MonthlyCharges', 0)),
-            "TotalCharges": float(row.get('TotalCharges', 0)),
+            "MonthlyCharges": float(pd.to_numeric(row.get('MonthlyCharges', 0), errors='coerce') or 0.0),
+            "TotalCharges": float(pd.to_numeric(row.get('TotalCharges', 0), errors='coerce') or 0.0),
             "churn_probability": float(row.get('churn_probability', 0)),
             "risk_level": row.get('risk_level', 'Low'),
             "actual_churn": int(row.get('actual_churn', 0)),
@@ -386,6 +439,47 @@ def get_test_cohort(
         "total_filtered": total_filtered,
         "total_pages": int(np.ceil(total_filtered / page_size)) if page_size > 0 else 1,
         "records": records
+    }
+
+@app.get("/api/test-cohort/{customer_id}")
+def get_test_cohort_customer(customer_id: str):
+    """Returns full 19 attributes and original prediction for a single test cohort customer (read-only)."""
+    if merged_test_cohort_df is None:
+        raise HTTPException(status_code=503, detail="Test cohort dataset is not available.")
+    matches = merged_test_cohort_df[merged_test_cohort_df['customerID'] == customer_id]
+    if matches.empty:
+        raise HTTPException(status_code=404, detail=f"Customer '{customer_id}' not found in test cohort.")
+    row = matches.iloc[0]
+    prob = float(row.get('churn_probability', 0.0))
+    return {
+        "customerID": str(row.get('customerID', 'N/A')),
+        "attributes": {
+            "gender": str(row.get('gender', 'Female')),
+            "SeniorCitizen": int(row.get('SeniorCitizen', 0)),
+            "Partner": str(row.get('Partner', 'No')),
+            "Dependents": str(row.get('Dependents', 'No')),
+            "tenure": float(row.get('tenure', 0)),
+            "PhoneService": str(row.get('PhoneService', 'Yes')),
+            "MultipleLines": str(row.get('MultipleLines', 'No')),
+            "InternetService": str(row.get('InternetService', 'DSL')),
+            "OnlineSecurity": str(row.get('OnlineSecurity', 'No')),
+            "OnlineBackup": str(row.get('OnlineBackup', 'No')),
+            "DeviceProtection": str(row.get('DeviceProtection', 'No')),
+            "TechSupport": str(row.get('TechSupport', 'No')),
+            "StreamingTV": str(row.get('StreamingTV', 'No')),
+            "StreamingMovies": str(row.get('StreamingMovies', 'No')),
+            "Contract": str(row.get('Contract', 'Month-to-month')),
+            "PaperlessBilling": str(row.get('PaperlessBilling', 'No')),
+            "PaymentMethod": str(row.get('PaymentMethod', 'Electronic check')),
+            "MonthlyCharges": float(pd.to_numeric(row.get('MonthlyCharges', 0), errors='coerce') or 0.0),
+            "TotalCharges": float(pd.to_numeric(row.get('TotalCharges', 0), errors='coerce') or 0.0),
+        },
+        "original_prediction": {
+            "churn_probability": round(prob, 4),
+            "risk_level": str(row.get('risk_level', classify_risk(prob))),
+            "predicted_class": classify_predicted_class(prob),
+            "actual_churn": int(row.get('actual_churn', 0))
+        }
     }
 
 @app.post("/predict")
@@ -429,16 +523,25 @@ def predict_churn(data: CustomerData):
     prob = float(best_model.predict_proba(X_sc)[0][1])
     risk = classify_risk(prob)
 
-    # SHAP Linear Explanation
-    background = scaler.transform(pd.DataFrame(np.zeros((1, len(feature_names))), columns=feature_names))
-    explainer = shap.LinearExplainer(best_model, background)
-    shap_values = explainer.shap_values(X_sc)[0]
+    # SHAP Linear Explanation using calibrated background (Class 1: Churn log-odds)
+    if global_explainer is not None:
+        shap_values = global_explainer.shap_values(X_sc)[0]
+        base_value = float(np.ravel(global_explainer.expected_value)[0])
+    else:
+        background = shap_background if shap_background is not None else scaler.transform(pd.DataFrame(np.zeros((1, len(feature_names))), columns=feature_names))
+        explainer = shap.LinearExplainer(best_model, background)
+        shap_values = explainer.shap_values(X_sc)[0]
+        base_value = float(np.ravel(explainer.expected_value)[0])
 
     recs = get_recommendations(risk, shap_values)
 
     return {
         "churn_probability": round(prob, 4),
         "risk_level": risk,
+        "predicted_class": classify_predicted_class(prob),
+        "shap_explained_class": "Churn (Class 1)",
+        "shap_base_value": round(base_value, 4),
+        "shap_total_sum": round(float(np.sum(shap_values)), 4),
         "recommendations": recs,
         "feature_contributions": [
             {
@@ -451,23 +554,34 @@ def predict_churn(data: CustomerData):
 
 @app.post("/api/batch-predict")
 async def batch_predict(file: UploadFile = File(...)):
-    """Receives a CSV file, validates required schema, runs model inference, and returns cohort analysis."""
+    """Receives a CSV file, validates schema and size, runs model inference, and returns cohort analysis."""
     if best_model is None or scaler is None or not feature_names:
         raise HTTPException(status_code=503, detail="Trained model is not available for batch inference.")
 
     if not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="Invalid file type. Please upload a standard CSV (.csv) file.")
 
-    try:
-        content = await file.read()
-        df = pd.read_csv(io.BytesIO(content))
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Failed to parse CSV file: {str(e)}")
+    # File size validation (limit to 10MB)
+    MAX_FILE_SIZE = 10 * 1024 * 1024
+    content = await file.read()
+    if len(content) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="File size exceeds the 10MB limit.")
 
-    if df.empty:
+    if len(content.strip()) == 0:
         raise HTTPException(status_code=400, detail="The uploaded CSV file is empty.")
 
-    # Validate required fields
+    try:
+        df = pd.read_csv(io.BytesIO(content))
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Failed to parse CSV file (malformed CSV): {str(e)}")
+
+    if df.empty:
+        raise HTTPException(status_code=400, detail="The uploaded CSV file contains no customer rows.")
+
+    if len(df) > 5000:
+        raise HTTPException(status_code=400, detail="Batch exceeds maximum allowed limit of 5,000 records per upload.")
+
+    # Validate required fields (IBM Telco-compatible schema)
     required_cols = [
         "gender", "SeniorCitizen", "Partner", "Dependents", "tenure",
         "PhoneService", "MultipleLines", "InternetService", "OnlineSecurity",
@@ -479,15 +593,104 @@ async def batch_predict(file: UploadFile = File(...)):
     if missing_cols:
         raise HTTPException(
             status_code=422,
-            detail=f"Schema validation failed. Missing required columns: {', '.join(missing_cols)}"
+            detail=f"Schema validation failed (IBM Telco-compatible schema required). Missing required columns: {', '.join(missing_cols)}"
         )
 
-    # Impute missing TotalCharges if necessary
-    tot_col = pd.to_numeric(df["TotalCharges"], errors="coerce")
-    median_val = tot_col.median() if not np.isnan(tot_col.median()) else 0.0
-    df["TotalCharges"] = tot_col.fillna(median_val)
+    # Validate numeric and required fields row-by-row without silently mutating valid data
+    validation_errors = []
+    numeric_rules = {
+        "SeniorCitizen": (0, 1, True),
+        "tenure": (0, 120, False),
+        "MonthlyCharges": (0, 1000, False),
+    }
 
-    # Convert to feature vectors
+    # Check TotalCharges: blank/whitespace is allowed (imputed with median), non-numeric text or negative is invalid
+    raw_total_series = df["TotalCharges"]
+    parsed_total = pd.to_numeric(raw_total_series, errors="coerce")
+    for idx in range(len(df)):
+        row_num = idx + 1
+        raw_val = raw_total_series.iloc[idx]
+        is_blank = pd.isna(raw_val) or (isinstance(raw_val, str) and raw_val.strip() == "")
+        if not is_blank:
+            if pd.isna(parsed_total.iloc[idx]):
+                validation_errors.append(f"Row {row_num}: 'TotalCharges' has invalid non-numeric value '{raw_val}'.")
+            elif float(parsed_total.iloc[idx]) < 0 or float(parsed_total.iloc[idx]) > 50000:
+                validation_errors.append(f"Row {row_num}: 'TotalCharges' ({parsed_total.iloc[idx]}) must be between 0 and 50000.")
+
+    # Check strictly required numeric columns
+    parsed_numerics = {}
+    for col, (min_v, max_v, must_be_int) in numeric_rules.items():
+        series_raw = df[col]
+        series_num = pd.to_numeric(series_raw, errors="coerce")
+        parsed_numerics[col] = series_num
+        for idx in range(len(df)):
+            row_num = idx + 1
+            raw_val = series_raw.iloc[idx]
+            if pd.isna(raw_val) or (isinstance(raw_val, str) and raw_val.strip() == ""):
+                validation_errors.append(f"Row {row_num}: '{col}' is missing.")
+            elif pd.isna(series_num.iloc[idx]):
+                validation_errors.append(f"Row {row_num}: '{col}' has invalid non-numeric value '{raw_val}'.")
+            else:
+                val = float(series_num.iloc[idx])
+                if val < min_v or val > max_v:
+                    validation_errors.append(f"Row {row_num}: '{col}' ({val}) must be between {min_v} and {max_v}.")
+                elif must_be_int and val not in (0.0, 1.0):
+                    validation_errors.append(f"Row {row_num}: '{col}' ({val}) must be 0 or 1.")
+
+    # Check required categorical columns for missing/blank or unsupported values
+    allowed_categorical = {
+        "gender": {"Female", "Male"},
+        "Partner": {"Yes", "No"},
+        "Dependents": {"Yes", "No"},
+        "PhoneService": {"Yes", "No"},
+        "MultipleLines": {"Yes", "No", "No phone service"},
+        "InternetService": {"DSL", "Fiber optic", "No"},
+        "OnlineSecurity": {"Yes", "No", "No internet service"},
+        "OnlineBackup": {"Yes", "No", "No internet service"},
+        "DeviceProtection": {"Yes", "No", "No internet service"},
+        "TechSupport": {"Yes", "No", "No internet service"},
+        "StreamingTV": {"Yes", "No", "No internet service"},
+        "StreamingMovies": {"Yes", "No", "No internet service"},
+        "Contract": {"Month-to-month", "One year", "Two year"},
+        "PaperlessBilling": {"Yes", "No"},
+        "PaymentMethod": {
+            "Electronic check",
+            "Mailed check",
+            "Bank transfer (automatic)",
+            "Credit card (automatic)"
+        },
+    }
+    for col, allowed_vals in allowed_categorical.items():
+        series_cat = df[col]
+        for idx in range(len(df)):
+            raw_val = series_cat.iloc[idx]
+            if pd.isna(raw_val) or (isinstance(raw_val, str) and raw_val.strip() == ""):
+                validation_errors.append(f"Row {idx + 1}: '{col}' is missing.")
+            else:
+                cleaned_val = str(raw_val).strip()
+                if cleaned_val not in allowed_vals:
+                    validation_errors.append(
+                        f"Row {idx + 1}: '{col}' has unsupported value '{cleaned_val}' (allowed: {', '.join(sorted(allowed_vals))})."
+                    )
+
+    if validation_errors:
+        max_display = 10
+        summary = "; ".join(validation_errors[:max_display])
+        if len(validation_errors) > max_display:
+            summary += f"; ... and {len(validation_errors) - max_display} more validation error(s)."
+        raise HTTPException(
+            status_code=422,
+            detail=f"Row validation failed ({len(validation_errors)} error(s)): {summary}"
+        )
+
+    # Apply validated numeric series and impute only blank TotalCharges with cohort median
+    median_val = float(parsed_total.median()) if not np.isnan(parsed_total.median()) else 0.0
+    df["TotalCharges"] = parsed_total.fillna(median_val)
+    df["SeniorCitizen"] = parsed_numerics["SeniorCitizen"].astype(int)
+    df["tenure"] = parsed_numerics["tenure"].astype(float)
+    df["MonthlyCharges"] = parsed_numerics["MonthlyCharges"].astype(float)
+
+    # Convert to feature vectors efficiently
     vectors = []
     customer_ids = []
     
@@ -522,7 +725,11 @@ async def batch_predict(file: UploadFile = File(...)):
     X_sc = scaler.transform(df_feats)
     probs = best_model.predict_proba(X_sc)[:, 1]
 
-    # Build response records
+    # Build response records preserving all original columns plus prediction outputs
+    original_columns = list(df.columns)
+    if "customerID" not in original_columns:
+        original_columns = ["customerID"] + original_columns
+
     scored_records = []
     low_count = 0
     med_count = 0
@@ -530,6 +737,7 @@ async def batch_predict(file: UploadFile = File(...)):
 
     for i, p in enumerate(probs):
         risk = classify_risk(p)
+        pred_cls = classify_predicted_class(float(p))
         if risk == "High":
             high_count += 1
         elif risk == "Medium":
@@ -537,20 +745,31 @@ async def batch_predict(file: UploadFile = File(...)):
         else:
             low_count += 1
 
-        scored_records.append({
-            "customerID": customer_ids[i],
-            "tenure": float(df.iloc[i].get("tenure", 0)),
-            "Contract": str(df.iloc[i].get("Contract", "Month-to-month")),
-            "InternetService": str(df.iloc[i].get("InternetService", "DSL")),
-            "MonthlyCharges": float(df.iloc[i].get("MonthlyCharges", 0)),
-            "TotalCharges": float(df.iloc[i].get("TotalCharges", 0)),
-            "churn_probability": round(float(p), 4),
-            "risk_level": risk
-        })
+        row_series = df.iloc[i]
+        rec = {}
+        for col in original_columns:
+            if col == "customerID":
+                rec["customerID"] = customer_ids[i]
+            else:
+                val = row_series.get(col)
+                if pd.isna(val):
+                    rec[col] = ""
+                elif isinstance(val, (np.integer, int)):
+                    rec[col] = int(val)
+                elif isinstance(val, (np.floating, float)):
+                    rec[col] = float(val)
+                else:
+                    rec[col] = str(val).strip()
+
+        rec["churn_probability"] = round(float(p), 4)
+        rec["risk_level"] = risk
+        rec["predicted_class"] = pred_cls
+        scored_records.append(rec)
 
     total = len(probs)
     return {
         "status": "success",
+        "original_columns": original_columns,
         "cohort_summary": {
             "total_processed": total,
             "low_risk_count": low_count,

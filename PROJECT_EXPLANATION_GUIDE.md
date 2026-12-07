@@ -9,7 +9,7 @@
 **Domain:** Machine Learning, Predictive Analytics, Explainable AI (XAI), Full-Stack Data Engineering  
 **Primary Tech Stack:** Python 3.12+, FastAPI, Scikit-Learn, SHAP, NumPy, Pandas, Uvicorn, Vanilla HTML5/CSS3/JavaScript  
 **Dataset:** IBM Telco Customer Churn (7,043 customer accounts, 21 initial attributes)  
-**Selected Production Model:** L2-Regularized Logistic Regression (AUC-ROC: 0.8416, Accuracy: 80.70%)  
+**Selected Production Model:** L2-Regularized Balanced Logistic Regression (AUC-ROC: 0.8412, Recall: 78.07%, Accuracy: 73.88%, F1: 0.6134)  
 
 ---
 
@@ -39,7 +39,7 @@ graph TD
     C --> D["Stratified Train/Test Split (80/20)"]
     
     D --> E["Model Benchmark & Evaluation<br>(Logistic Regression, Random Forest, XGBoost)"]
-    E --> F["Production Model Selection<br>(Logistic Regression: AUC 0.8416)"]
+    E --> F["Production Model Selection<br>(Balanced Logistic Regression: AUC 0.8412, Recall 78.07%)"]
     
     F --> G["Model Artifact Serialization<br>(best_model.pkl: Scaler + Weights + Names)"]
     
@@ -72,12 +72,12 @@ Three distinct algorithms were evaluated under a 20% stratified test split ($N =
 
 | Algorithm | Accuracy | Precision | Recall | F1-Score | AUC-ROC | Production Role |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Logistic Regression (L2)** | **80.70%** | **65.84%** | **56.68%** | **60.92%** | **0.8416** | **Selected Production Model** |
-| Random Forest (200 Trees) | 78.78% | 62.89% | 48.93% | 55.04% | 0.8232 | Comparative Benchmark |
-| XGBoost (200 Estimators) | 77.50% | 58.77% | 51.07% | 54.65% | 0.8131 | Comparative Benchmark |
+| **Logistic Regression (Balanced)** | **73.88%** | **50.52%** | **78.07%** | **61.34%** | **0.8412** | **Selected Production Model** |
+| Random Forest (200 Trees, Balanced) | 76.86% | 55.53% | 64.44% | 59.65% | 0.8257 | Comparative Benchmark |
+| XGBoost (200 Estimators, Scaled) | 75.30% | 53.04% | 60.70% | 56.61% | 0.8072 | Comparative Benchmark |
 
 #### Why Logistic Regression Won for Production:
-1. **Highest AUC-ROC (0.8416):** Demonstrates superior discriminative ranking of at-risk customers across varying decision thresholds.
+1. **Highest AUC-ROC (0.8412) & Churn Recall (78.07%):** Demonstrates superior discriminative ranking of at-risk customers across varying decision thresholds.
 2. **Probability Calibration:** Produces calibrated log-odds directly convertible into well-behaved probabilities via the sigmoid function, unlike tree ensembles that often suffer from uncalibrated margin probabilities.
 3. **Exact Mathematical Explainability:** Operates with linear log-odds coefficients ($w_i$), enabling instantaneous, exact SHAP value computation using `shap.LinearExplainer` without expensive sampling approximations.
 
@@ -117,7 +117,7 @@ The user interface is an enterprise dashboard single-page application (SPA) impl
 - **Purpose:** High-level project introduction, business framing, and live analytics preview.
 - **Key Sections:**
   - **Hero Header:** Displays platform value proposition and calibrated analytics badge.
-  - **Live Analytics Preview Card:** Displays real-time KPIs (Total Customers: 7,043; Baseline Churn: 26.54%; Accuracy: 80.70%; AUC: 0.8416) and a 3-tier risk segmentation bar.
+  - **Live Analytics Preview Card:** Displays real-time KPIs (Total Customers: 7,043; Baseline Churn: 26.54%; Accuracy: 73.88%; AUC: 0.8412) and a 3-tier risk segmentation bar.
   - **Core Capabilities Grid:** Details Churn Risk Prediction, Risk Segmentation, and Trend Analysis.
   - **System Architecture (How It Works):** 4-stage pipeline visualization (Ingestion $\rightarrow$ Feature Engineering $\rightarrow$ Inference $\rightarrow$ SHAP Attribution).
   - **Interactive Buttons:**
@@ -129,7 +129,7 @@ The user interface is an enterprise dashboard single-page application (SPA) impl
 ### Tab 2: "Dashboard" (Executive Retention Analytics)
 - **Purpose:** Macro-level visibility into churn drivers across demographic and contract cohorts.
 - **Key Visualizations & KPIs:**
-  - **4 Top KPI Cards:** Total Customer Records (7,043), Baseline Churn Rate (26.54%), Model Test AUC (0.8416), and High-Risk Customer Share (6.3%).
+  - **4 Top KPI Cards:** Total Customer Records (7,043), Baseline Churn Rate (26.54%), Model Test AUC (0.8412), and High-Risk Customer Share (6.3%).
   - **Churn Rate by Contract Commitment:** Visual bar chart showing Month-to-Month (42.71%), One-year (11.27%), and Two-year (2.83%). Demonstrates that Month-to-Month contracts carry 15x higher churn risk.
   - **Churn Rate by Internet Service Tier:** Visualizes Fiber Optic (41.89%) vs DSL (18.96%) vs No Internet (7.41%).
   - **Churn Rate by Payment Method:** Exposes Electronic Check (45.29%) as the highest-churn payment channel compared to Automatic Credit Card (15.24%).
@@ -218,7 +218,7 @@ When presenting to your professors, follow this structured 5-step roadmap:
 > *"Good morning Professors. Today, I am presenting CustomerGuard, an enterprise Customer Retention Risk Analytics platform. In telecommunications and subscription industries, losing a customer costs 5 to 7 times more than retaining them. The challenge isn't just predicting who leaves—it's understanding why they leave and knowing what action can prevent it before it's too late."*
 
 ### Step 2: Architecture & Data Engineering (2 minutes)
-> *"We trained our models on 7,043 real IBM customer records. We engineered a 30-feature vector using median imputation, label encoding, and dummy variables. We rigorously evaluated three algorithms—Logistic Regression, Random Forest, and XGBoost. Logistic Regression emerged as our production champion with an AUC-ROC of 0.8416 and 80.7% accuracy because it yields properly calibrated probabilities and allows exact, real-time explainability via SHAP."*
+> *"We trained our models on 7,043 real IBM customer records. We engineered a 30-feature vector using median imputation, label encoding, and dummy variables. We rigorously evaluated three algorithms—Logistic Regression, Random Forest, and XGBoost. Logistic Regression emerged as our production champion with an AUC-ROC of 0.8416 and 78.07% recall and 0.8412 AUC-ROC because it yields properly calibrated probabilities and allows exact, real-time explainability via SHAP."*
 
 ### Step 3: Live Dashboard & Cohort Demonstration (3 minutes)
 1. Open the **Overview** tab: Point out the verified KPIs and 4-stage pipeline.
@@ -248,7 +248,7 @@ When presenting to your professors, follow this structured 5-step roadmap:
 > **Answer:** While global model coefficients tell us the overall average importance of features across the entire population, **SHAP (Shapley Additive exPlanations)** calculates *local feature attribution* for a specific customer. It quantifies exactly how much each individual attribute pushed *that particular customer's* score higher or lower relative to the baseline base rate.
 
 **Q3: How do you handle imbalanced churn data?**
-> **Answer:** Churn in the dataset sits at approximately 26.54%. We preserved this natural distribution using **stratified train-test splitting (80/20)** to ensure both training and validation sets maintained identical class proportions. In model scoring, we tuned decision thresholds and utilized AUC-ROC as the primary evaluation metric rather than relying solely on raw accuracy.
+> **Answer:** Churn in the dataset exhibits class imbalance (~26.54% churn vs 73.46% retained). If unaddressed, default classifiers achieve ~80% accuracy by predicting the majority class, but miss 43% of actual churners (only 56.68% recall). To fix this, we implemented **class balancing (`class_weight='balanced'`)** in model training and preserved class proportions via stratified splitting. This raised churn recall from **56.68% to 78.07%**, nearly halving missed churners (False Negatives dropped from 162 to 82) while preserving a superior **0.8412 AUC-ROC**.
 
 **Q4: How does the backend handle concurrent batch scoring?**
 > **Answer:** The backend is built on **FastAPI** running atop **Uvicorn** ASGI. It leverages in-memory NumPy vectorization and Pandas batch processing. The serialized `StandardScaler` and model weights remain loaded in RAM, avoiding cold-start overhead and scoring hundreds of records in under 200 milliseconds.
