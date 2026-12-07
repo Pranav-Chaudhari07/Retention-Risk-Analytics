@@ -343,7 +343,7 @@ The project provides a practical demonstration of applying AI/ML techniques to a
 
 **Project Guide:** Prof. Priyanka D. Lanjewar
 
-**Academic Year:** 2025–2026
+**Academic Year:** 2026–2027
 
 ---
 
