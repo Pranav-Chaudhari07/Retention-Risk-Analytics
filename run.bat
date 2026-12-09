@@ -14,12 +14,20 @@ if not exist ".venv\Scripts\python.exe" (
 echo ============================================================
 echo   Starting CustomerGuard - Retention Risk Analytics
 echo   URL: http://127.0.0.1:8000
+echo   Please wait ~5 seconds while the ML model loads...
 echo   Press Ctrl+C or close this window to stop the server.
 echo ============================================================
 echo.
 
-start "" cmd /c "timeout /t 2 /nobreak >nul && start http://127.0.0.1:8000"
+netstat -ano | findstr ":8000 " | findstr "LISTENING" >nul
+if %errorlevel%==0 (
+    echo [INFO] CustomerGuard is already running on port 8000. Opening browser...
+    start "" "http://127.0.0.1:8000"
+    pause
+    exit /b 0
+)
+
+start "" cmd /c "timeout /t 5 /nobreak >nul && start http://127.0.0.1:8000"
 ".venv\Scripts\python.exe" -m uvicorn app:app --host 127.0.0.1 --port 8000
 
 pause
-
