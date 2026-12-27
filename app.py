@@ -12,8 +12,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
-from typing import Optional, List
+from typing import Optional, List, Literal
 from sklearn.model_selection import train_test_split
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = FastAPI(
     title="CustomerGuard Retention Risk Analytics API",
@@ -49,8 +51,8 @@ saved_training_samples = 5634
 saved_test_samples = 1409
 
 try:
-    if os.path.exists('best_model.pkl'):
-        artifacts = joblib.load('best_model.pkl')
+    if os.path.exists(os.path.join(BASE_DIR, 'best_model.pkl')):
+        artifacts = joblib.load(os.path.join(BASE_DIR, 'best_model.pkl'))
         best_model = artifacts.get('model')
         scaler = artifacts.get('scaler')
         feature_names = artifacts.get('feature_names', [])
@@ -78,8 +80,8 @@ except Exception as e:
 # -----------------------------------------------------------------------------
 # 2. Dataset and Historical Statistics Pre-caching
 # -----------------------------------------------------------------------------
-DATASET_PATH = "Telecom_customer_churn.csv"
-PREDICTIONS_PATH = "predictions.csv"
+DATASET_PATH = os.path.join(BASE_DIR, "Telecom_customer_churn.csv")
+PREDICTIONS_PATH = os.path.join(BASE_DIR, "predictions.csv")
 
 dataset_stats = {}
 merged_test_cohort_df = None
@@ -273,24 +275,27 @@ def get_recommendations(risk_level: str, shap_row: np.ndarray, top_n: int = 3):
 # -----------------------------------------------------------------------------
 # 4. Pydantic Models with Range Validation
 # -----------------------------------------------------------------------------
+YesNo = Literal["Yes", "No"]
+YesNoNoInternet = Literal["Yes", "No", "No internet service"]
+
 class CustomerData(BaseModel):
-    gender: str
+    gender: Literal["Female", "Male"]
     SeniorCitizen: int = Field(..., ge=0, le=1)
-    Partner: str
-    Dependents: str
+    Partner: YesNo
+    Dependents: YesNo
     tenure: float = Field(..., ge=0, le=120)
-    PhoneService: str
-    MultipleLines: str
-    InternetService: str
-    OnlineSecurity: str
-    OnlineBackup: str
-    DeviceProtection: str
-    TechSupport: str
-    StreamingTV: str
-    StreamingMovies: str
-    Contract: str
-    PaperlessBilling: str
-    PaymentMethod: str
+    PhoneService: YesNo
+    MultipleLines: Literal["Yes", "No", "No phone service"]
+    InternetService: Literal["DSL", "Fiber optic", "No"]
+    OnlineSecurity: YesNoNoInternet
+    OnlineBackup: YesNoNoInternet
+    DeviceProtection: YesNoNoInternet
+    TechSupport: YesNoNoInternet
+    StreamingTV: YesNoNoInternet
+    StreamingMovies: YesNoNoInternet
+    Contract: Literal["Month-to-month", "One year", "Two year"]
+    PaperlessBilling: YesNo
+    PaymentMethod: Literal["Electronic check", "Mailed check", "Bank transfer (automatic)", "Credit card (automatic)"]
     MonthlyCharges: float = Field(..., ge=0, le=1000)
     TotalCharges: float = Field(..., ge=0, le=50000)
 
@@ -573,7 +578,7 @@ async def batch_predict(file: UploadFile = File(...)):
     try:
         df = pd.read_csv(io.BytesIO(content))
     except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Failed to parse CSV file (malformed CSV): {str(e)}")
+        raise HTTPException(status_code=400, detail="Failed to parse CSV file (malformed CSV). Please check the file format.")
 
     if df.empty:
         raise HTTPException(status_code=400, detail="The uploaded CSV file contains no customer rows.")
@@ -786,7 +791,7 @@ async def batch_predict(file: UploadFile = File(...)):
 @app.get("/api/sample-csv")
 def download_sample_csv():
     """Provides a valid template CSV file for verifying batch upload."""
-    sample_path = os.path.join("static", "sample_customers.csv")
+    sample_path = os.path.join(BASE_DIR, "static", "sample_customers.csv")
     if not os.path.exists(sample_path):
         raise HTTPException(status_code=404, detail="Sample CSV not found.")
     return FileResponse(
@@ -795,10 +800,14 @@ def download_sample_csv():
         filename="customerguard_sample_dataset.csv"
     )
 
+@app.get("/health")
+def health():
+    return {"status": "ok", "model_loaded": best_model is not None}
+
 # -----------------------------------------------------------------------------
 # 6. Static Files Mount
 # -----------------------------------------------------------------------------
-app.mount("/", StaticFiles(directory="static", html=True), name="static")
+app.mount("/", StaticFiles(directory=os.path.join(BASE_DIR, "static"), html=True), name="static")
 
 if __name__ == "__main__":
-    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=True)
+    uvicorn.run("app:app", host="0.0.0.0", port=int(os.environ.get("PORT", "7860")), reload=False)

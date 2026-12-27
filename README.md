@@ -1,20 +1,15 @@
-# Project Logbook – Semester Project
+# CustomerGuard — Retention Risk Analytics
 
-### **Project Title: CustomerGuard – AI/ML-Based Customer Churn Prediction and Retention Risk Analytics**
+AI/ML customer churn prediction: single + batch (CSV) prediction, risk tiers, SHAP explainability, what-if simulation, analytics dashboard.
 
-| Sr. No. | Contents | Date |
-|---|---|---|
-| 1 | Project Group Formation |  |
-| 2 | Project Topic Finalization |  |
-| 3 | Identified and analyzed the functional and non-functional requirements of the proposed customer churn prediction system |  |
-| 4 | Designed the overall system architecture, workflow, data-processing pipeline, and module interactions |  |
-| 5 | Implementation Phase – I: Collected and explored the IBM Telco Customer Churn dataset, performed preprocessing, and developed and evaluated machine learning models |  |
-| 6 | Developed the web interface and integrated the trained machine learning model with the backend |  |
-| 7 | Implementation Phase – II: Developed the dashboard, customer churn assessment, model explainability, and what-if simulation modules |  |
-| 8 | Implementation Phase – III: Implemented CSV batch prediction, customer risk analysis, filtering, and prediction export functionality |  |
-| 9 | Conducted functional, integration, validation, security, and responsive interface testing |  |
-| 10 | Evaluated machine learning model performance and analyzed results using classification metrics and explainability techniques |  |
-| 11 | Prepared project documentation, finalized the application, and summarized conclusions and future scope |  |
+- **Live demo:** _coming soon (Hugging Face Spaces)_
+- **Model:** Logistic Regression (selected by comparison) · **ROC-AUC 0.8412** · accuracy 73.88% · recall 78.07% · F1 61.34% (held-out test, n=1,409, IBM Telco churn)
+- **Stack:** FastAPI · scikit-learn · SHAP · vanilla JS dashboard
+
+```bash
+pip install -r requirements.txt
+python app.py   # http://localhost:7860
+```
 
 ---
 
@@ -238,9 +233,9 @@ CustomerGuard/
 ### Clone Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/Pranav-Chaudhari07/Retention-Risk-Analytics.git
 
-cd CustomerGuard
+cd Retention-Risk-Analytics
 ```
 
 ### Install Dependencies
