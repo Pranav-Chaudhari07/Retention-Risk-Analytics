@@ -2,7 +2,7 @@
 
 AI/ML customer churn prediction: single + batch (CSV) prediction, risk tiers, SHAP explainability, what-if simulation, analytics dashboard.
 
-- **Live demo:** _coming soon (Hugging Face Spaces)_
+- **Live demo:** https://customerguard-retention-risk.onrender.com (free tier, first load may take ~50s)
 - **Model:** Logistic Regression (selected by comparison) · **ROC-AUC 0.8412** · accuracy 73.88% · recall 78.07% · F1 61.34% (held-out test, n=1,409, IBM Telco churn)
 - **Stack:** FastAPI · scikit-learn · SHAP · vanilla JS dashboard
 
